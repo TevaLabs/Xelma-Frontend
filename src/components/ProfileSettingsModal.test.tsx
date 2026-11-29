@@ -104,16 +104,49 @@ describe('ProfileSettingsModal accessibility', () => {
     expect(switchControl).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('validates file type on avatar upload', async () => {
+  it('restricts file input accept attribute to png, jpeg, and webp', async () => {
+    render(<ProfileSettingsModal onClose={vi.fn()} />);
+
+    const fileInput = await screen.findByLabelText(/UPLOAD & CROP/i);
+    expect(fileInput).toHaveAttribute('accept', 'image/png, image/jpeg, image/webp');
+  });
+
+  it.each([
+    { name: 'document.pdf', type: 'application/pdf' },
+    { name: 'animated.gif', type: 'image/gif' },
+    { name: 'vector.svg', type: 'image/svg+xml' },
+    { name: 'notes.txt', type: 'text/plain' },
+    { name: 'unknown.bin', type: '' },
+  ])('rejects unsupported MIME type ($type) before opening crop modal', async ({ name, type }) => {
     const { toast } = await import('sonner');
     render(<ProfileSettingsModal onClose={vi.fn()} />);
 
     const fileInput = await screen.findByLabelText(/UPLOAD & CROP/i);
-    const invalidFile = new File(['text content'], 'document.pdf', { type: 'application/pdf' });
+    const invalidFile = new File(['bad content'], name, { type });
 
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
 
-    expect(toast.error).toHaveBeenCalledWith('Invalid file type', expect.any(Object));
+    expect(toast.error).toHaveBeenCalledWith('Invalid file type', {
+      description: 'Please upload a PNG, JPG, or WEBP image.',
+    });
+    expect(screen.queryByRole('dialog', { name: /crop avatar/i })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { name: 'avatar.png', type: 'image/png' },
+    { name: 'avatar.jpg', type: 'image/jpeg' },
+    { name: 'avatar.webp', type: 'image/webp' },
+  ])('opens crop modal for supported MIME type ($type)', async ({ name, type }) => {
+    const { toast } = await import('sonner');
+    render(<ProfileSettingsModal onClose={vi.fn()} />);
+
+    const fileInput = await screen.findByLabelText(/UPLOAD & CROP/i);
+    const validFile = new File(['image bytes'], name, { type });
+
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+
+    expect(await screen.findByRole('dialog', { name: /crop avatar/i })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('validates file size limit on avatar upload', async () => {
@@ -127,6 +160,7 @@ describe('ProfileSettingsModal accessibility', () => {
     fireEvent.change(fileInput, { target: { files: [largeFile] } });
 
     expect(toast.error).toHaveBeenCalledWith('File too large', expect.any(Object));
+    expect(screen.queryByRole('dialog', { name: /crop avatar/i })).not.toBeInTheDocument();
   });
 
   describe('unsaved changes guard', () => {
