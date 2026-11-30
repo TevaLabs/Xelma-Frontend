@@ -18,7 +18,7 @@ type Props = {
 const BIO_MAX = 100;
 const DRAFT_KEY = "profile_settings_draft_v1";
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -189,9 +189,10 @@ function ProfileSettingsForm({
     const file = e.target.files?.[0] ?? null;
     if (!file) return;
 
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    const mimeType = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
+    if (!ALLOWED_IMAGE_TYPES.includes(mimeType as (typeof ALLOWED_IMAGE_TYPES)[number])) {
       toast.error("Invalid file type", {
-        description: "Please upload a PNG, JPG, WEBP, or GIF image.",
+        description: "Please upload a PNG, JPG, or WEBP image.",
       });
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
@@ -210,6 +211,11 @@ function ProfileSettingsForm({
       if (typeof reader.result === "string") {
         setCropImageSrc(reader.result);
       }
+    };
+    reader.onerror = () => {
+      toast.error("Failed to read file", {
+        description: "Could not read the selected image file.",
+      });
     };
     reader.readAsDataURL(file);
 
@@ -383,7 +389,7 @@ function ProfileSettingsForm({
                     id="profile-avatar-upload"
                     ref={fileInputRef}
                     type="file"
-                    accept="image/png, image/jpeg, image/webp, image/gif"
+                    accept={ALLOWED_IMAGE_TYPES.join(", ")}
                     className="sr-only"
                     onChange={handleUploadChange}
                   />
