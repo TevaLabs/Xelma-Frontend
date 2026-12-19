@@ -15,6 +15,7 @@ export default defineConfig({
         'branding/concept-a/xelma-logo-concept-a-64.png',
         'branding/concept-a/xelma-logo-concept-a-256.png',
         'branding/concept-a/xelma-logo-concept-a-512.png',
+        'branding/concept-a/xelma-wordmark-concept-a-dark.svg',
         'manifest.webmanifest',
         'offline.html',
       ],
