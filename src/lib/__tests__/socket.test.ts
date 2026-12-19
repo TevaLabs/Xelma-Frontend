@@ -24,7 +24,7 @@ vi.mock('../../store/useAuthStore', () => ({
 }));
 
 // Import after mocking
-import { socketService, normalizeSocketUrl, type ConnectionState } from '../socket';
+import { appSocket, socketService, normalizeSocketUrl, type ConnectionState } from '../socket';
 import { io } from 'socket.io-client';
 
 // Get the mocked socket instance
@@ -211,6 +211,84 @@ describe('Socket Service', () => {
       unsubscribe();
       expect(socketService.hasActiveSubscriptions()).toBe(false);
     });
+
+    it('should register and unregister exact event names and callback identities across helpers', () => {
+      const chatCb = vi.fn();
+      const roundStartCb = vi.fn();
+      const roundResolveCb = vi.fn();
+      const notificationCb = vi.fn();
+      const statsCb = vi.fn();
+      const predictionCb = vi.fn();
+
+      const unsubChat = socketService.onChatMessage(chatCb);
+      const unsubStart = socketService.onRoundStarted(roundStartCb);
+      const unsubResolve = socketService.onRoundResolved(roundResolveCb);
+      const unsubNotif = socketService.onNotification(notificationCb);
+      const unsubStats = socketService.onLiveGameStats(statsCb);
+      const unsubPred = socketService.onPredictionCreated(predictionCb);
+
+      expect(mockSocket.on).toHaveBeenCalledWith('chat:message', chatCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('round:started', roundStartCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('round:resolved', roundResolveCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('notification', notificationCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('game:stats', statsCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('game:stats:update', statsCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('stats:update', statsCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('round:stats', statsCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('prediction:created', predictionCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('prediction:submitted', predictionCb);
+      expect(socketService.getSubscriptionCount()).toBe(10);
+
+      unsubChat();
+      expect(mockSocket.off).toHaveBeenCalledWith('chat:message', chatCb);
+      unsubStart();
+      expect(mockSocket.off).toHaveBeenCalledWith('round:started', roundStartCb);
+      unsubResolve();
+      expect(mockSocket.off).toHaveBeenCalledWith('round:resolved', roundResolveCb);
+      unsubNotif();
+      expect(mockSocket.off).toHaveBeenCalledWith('notification', notificationCb);
+      unsubStats();
+      expect(mockSocket.off).toHaveBeenCalledWith('game:stats', statsCb);
+      expect(mockSocket.off).toHaveBeenCalledWith('game:stats:update', statsCb);
+      expect(mockSocket.off).toHaveBeenCalledWith('stats:update', statsCb);
+      expect(mockSocket.off).toHaveBeenCalledWith('round:stats', statsCb);
+      unsubPred();
+      expect(mockSocket.off).toHaveBeenCalledWith('prediction:created', predictionCb);
+      expect(mockSocket.off).toHaveBeenCalledWith('prediction:submitted', predictionCb);
+      expect(socketService.getSubscriptionCount()).toBe(0);
+    });
+
+    it('should clear all subscriptions via socket.off with exact listeners on disconnect', () => {
+      const priceCb = vi.fn();
+      const chatCb = vi.fn();
+
+      socketService.onPriceUpdate(priceCb);
+      socketService.onChatMessage(chatCb);
+      expect(socketService.getSubscriptionCount()).toBe(2);
+
+      socketService.disconnect();
+
+      expect(mockSocket.off).toHaveBeenCalledWith('price:update', priceCb);
+      expect(mockSocket.off).toHaveBeenCalledWith('chat:message', chatCb);
+      expect(socketService.getSubscriptionCount()).toBe(0);
+      expect(socketService.hasActiveSubscriptions()).toBe(false);
+    });
+
+    it('should preserve tracked subscriptions across forceReconnect', () => {
+      vi.useFakeTimers();
+      const priceCb = vi.fn();
+      socketService.onPriceUpdate(priceCb);
+      expect(socketService.getSubscriptionCount('price:update')).toBe(1);
+
+      socketService.forceReconnect();
+      expect(mockSocket.off).not.toHaveBeenCalled();
+      expect(socketService.getSubscriptionCount('price:update')).toBe(1);
+
+      vi.advanceTimersByTime(100);
+      expect(mockSocket.connect).toHaveBeenCalledOnce();
+      expect(socketService.getSubscriptionCount('price:update')).toBe(1);
+      vi.useRealTimers();
+    });
   });
 
   describe('Event Emitters', () => {
@@ -222,6 +300,9 @@ describe('Socket Service', () => {
       
       socketService.joinChat('general');
       expect(mockSocket.emit).toHaveBeenCalledWith('join:chat', 'general');
+
+      socketService.leaveChat('general');
+      expect(mockSocket.emit).toHaveBeenCalledWith('leave:chat', 'general');
       
       socketService.sendChat({ content: 'Hello' });
       expect(mockSocket.emit).toHaveBeenCalledWith('chat:send', { content: 'Hello' });
@@ -237,8 +318,45 @@ describe('Socket Service', () => {
       socketService.joinRound('round-123');
       expect(mockSocket.emit).not.toHaveBeenCalled();
       expect(consoleSpy).toHaveBeenCalledWith('Socket not connected, cannot join round');
+
+      socketService.leaveChat('general');
+      expect(mockSocket.emit).not.toHaveBeenCalled();
+      expect(consoleSpy).toHaveBeenCalledWith('Socket not connected, cannot leave chat');
       
       consoleSpy.mockRestore();
+    });
+  });
+
+  describe('appSocket Compatibility Wrapper', () => {
+    it('should connect and emit matching channel events for joinChannel and leaveChannel', () => {
+      appSocket.joinChannel('join:chat', 'general');
+      expect(mockSocket.connect).toHaveBeenCalledOnce();
+      expect(mockSocket.emit).toHaveBeenCalledWith('join:chat', 'general');
+
+      appSocket.leaveChannel('chat', 'general');
+      expect(mockSocket.emit).toHaveBeenCalledWith('leave:chat', 'general');
+
+      appSocket.leaveChannel('join:chat', 'round-42');
+      expect(mockSocket.emit).toHaveBeenCalledWith('leave:chat', 'round-42');
+    });
+
+    it('should delegate appSocket.on through subscriptionManager and unsubscribe via socket.off', () => {
+      const notifCb = vi.fn();
+      const chatCb = vi.fn();
+
+      const unsubNotif = appSocket.on('notifications', 'notification', notifCb);
+      const unsubChat = appSocket.on('chat', 'chat:message', chatCb);
+
+      expect(mockSocket.on).toHaveBeenCalledWith('notification', notifCb);
+      expect(mockSocket.on).toHaveBeenCalledWith('chat:message', chatCb);
+      expect(socketService.getSubscriptionCount()).toBe(2);
+
+      unsubNotif();
+      unsubChat();
+
+      expect(mockSocket.off).toHaveBeenCalledWith('notification', notifCb);
+      expect(mockSocket.off).toHaveBeenCalledWith('chat:message', chatCb);
+      expect(socketService.getSubscriptionCount()).toBe(0);
     });
   });
 
