@@ -24,6 +24,38 @@ describe('PublicProfile page', () => {
     );
   }
 
+  it('sets profile-specific document and social metadata and restores defaults on unmount', () => {
+    document.title = 'Xelma — Stellar Prediction Market';
+    const description = document.head.querySelector('meta[name="description"]');
+    const ogTitle = document.head.querySelector('meta[property="og:title"]');
+    const ogDescription = document.head.querySelector('meta[property="og:description"]');
+    const twitterTitle = document.head.querySelector('meta[name="twitter:title"]');
+    const twitterDescription = document.head.querySelector('meta[name="twitter:description"]');
+    const originalDescription = description?.getAttribute('content');
+    const originalOgTitle = ogTitle?.getAttribute('content');
+    const originalOgDescription = ogDescription?.getAttribute('content');
+    const originalTwitterTitle = twitterTitle?.getAttribute('content');
+    const originalTwitterDescription = twitterDescription?.getAttribute('content');
+
+    const { unmount } = renderWithHandle('demo');
+
+    expect(document.title).toBe('@demo | Demo on Xelma');
+    expect(description).toHaveAttribute('content', "View @demo's public trader profile on Xelma, the Stellar prediction market.");
+    expect(ogTitle).toHaveAttribute('content', '@demo | Demo on Xelma');
+    expect(ogDescription).toHaveAttribute('content', "View @demo's public trader profile on Xelma, the Stellar prediction market.");
+    expect(twitterTitle).toHaveAttribute('content', '@demo | Demo on Xelma');
+    expect(twitterDescription).toHaveAttribute('content', "View @demo's public trader profile on Xelma, the Stellar prediction market.");
+
+    unmount();
+
+    expect(document.title).toBe('Xelma — Stellar Prediction Market');
+    expect(description?.getAttribute('content')).toBe(originalDescription);
+    expect(ogTitle?.getAttribute('content')).toBe(originalOgTitle);
+    expect(ogDescription?.getAttribute('content')).toBe(originalOgDescription);
+    expect(twitterTitle?.getAttribute('content')).toBe(originalTwitterTitle);
+    expect(twitterDescription?.getAttribute('content')).toBe(originalTwitterDescription);
+  });
+
   it('renders public profile card with handle and display name', () => {
     renderWithHandle('stellar_trader');
 

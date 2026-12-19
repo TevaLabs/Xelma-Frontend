@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Check, Copy, Share2, Trophy, TrendingUp, Activity, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import IdenticonAvatar from '../components/IdenticonAvatar';
+import { setPublicProfileMetadata } from '../lib/publicProfileMeta';
 
 export default function PublicProfile() {
   const { handle = 'player' } = useParams<{ handle: string }>();
@@ -10,6 +11,8 @@ export default function PublicProfile() {
 
   const cleanHandle = handle.replace(/^@+/, '') || 'player';
   const displayName = cleanHandle.charAt(0).toUpperCase() + cleanHandle.slice(1);
+
+  useEffect(() => setPublicProfileMetadata(cleanHandle, displayName), [cleanHandle, displayName]);
 
   const handleCopyUrl = async () => {
     try {
