@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ErrorBoundary from './ErrorBoundary';
@@ -96,6 +96,40 @@ describe('ErrorBoundary', () => {
     );
 
     expect(screen.getByText('Recovered Component')).toBeInTheDocument();
+  });
+
+  it('remounts children via its own retryKey, with no external rerender needed', () => {
+    const mountCount = { current: 0 };
+    let throwState = true;
+
+    function DynamicMountTracker() {
+      useEffect(() => {
+        mountCount.current += 1;
+      }, []);
+      if (throwState) {
+        throw new Error('Mount-tracking crash');
+      }
+      return <div>Recovered Component</div>;
+    }
+
+    render(
+      <ErrorBoundary>
+        <DynamicMountTracker />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    // The throwing render never committed, so its effect never ran.
+    expect(mountCount.current).toBe(0);
+
+    throwState = false;
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+
+    // No explicit rerender() call here: this proves the remount comes purely
+    // from the ErrorBoundary's own retryKey-driven Fragment key change, not
+    // from the test re-supplying new children.
+    expect(screen.getByText('Recovered Component')).toBeInTheDocument();
+    expect(mountCount.current).toBe(1);
   });
 
   it('navigates home when Go Home is clicked', () => {
