@@ -117,6 +117,145 @@ const es = {
       connectRequired: 'Conecta tu cartera para cambiar al modo En cadena',
     },
   },
+  settings: {
+    eyebrow: 'Preferencias',
+    title: 'Ajustes',
+    subtitle:
+      'Ajusta Xelma a tu gusto. Todas las preferencias se guardan localmente en este navegador y nunca se envían al servidor.',
+    resetToDefaults: 'Restablecer valores predeterminados',
+    status: {
+      autoSaved: 'Guardado automático',
+      motionReduced: 'El movimiento está reducido actualmente.',
+      motionFull: 'El movimiento está activo por completo actualmente.',
+      systemPreference: 'prefers-reduced-motion del sistema:',
+      override: 'Anulación:',
+    },
+    network: {
+      title: 'Red',
+      description: 'Decide si Xelma muestra una insignia de red de liquidación en la barra de navegación.',
+      toggleTitle: 'Mostrar insignia de red',
+      toggleDescription:
+        'Muestra una etiqueta Mainnet / Testnet junto a los controles de la cartera. Útil cuando trabajas con varios despliegues de Stellar.',
+      preview: 'Vista previa',
+      badgeHidden: 'Insignia oculta por la preferencia actual.',
+      previewShown: 'La insignia aparece junto a los controles de la cartera en la barra de navegación.',
+      previewHidden: 'La insignia está oculta — solo se muestran los controles de la cartera en la barra de navegación.',
+    },
+    density: {
+      title: 'Densidad del panel',
+      description: 'Elige entre un diseño del panel cómodo o compacto.',
+      toggleTitle: 'Panel compacto',
+      toggleDescription:
+        'Reduce el relleno y el espaciado del panel, sobre todo en pantallas de teléfono estrechas.',
+    },
+    sound: {
+      title: 'Sonido',
+      description: 'Interruptor general de los efectos de sonido (alertas de ronda, confirmaciones de apuesta, …).',
+      toggleTitle: 'Activar efectos de sonido',
+      toggleDescription:
+        'Si está desactivado, Xelma no reproduce audio sin importar qué eventos de ronda ocurran. El sonido está silenciado por defecto hasta que lo actives.',
+      testHint:
+        '¿Quieres comprobar cómo suena? Pulsa el botón de prueba — reproduce un breve tono de confirmación.',
+      testButton: 'Probar sonido',
+    },
+    streamer: {
+      title: 'Modo streamer',
+      description:
+        'Refleja la opción del perfil público. Úsalo como interruptor rápido sin abrir el modal del perfil.',
+      toggleTitle: 'Modo streamer',
+      toggleDescription:
+        'Indica en tu perfil público que eres streamer. Refleja el interruptor de Perfil → Editar perfil, para que no tengas que buscarlo en los ajustes del perfil.',
+    },
+    motion: {
+      title: 'Movimiento',
+      description:
+        'Anula la preferencia <code>prefers-reduced-motion</code> del navegador / sistema operativo para Xelma.',
+      legend: 'Preferencia de movimiento',
+      options: {
+        system: {
+          label: 'Igual que el sistema',
+          description: 'Usa la configuración actual de tu sistema operativo / navegador.',
+        },
+        reduce: {
+          label: 'Reducir siempre',
+          description: 'Fuerza un movimiento más tranquilo aunque tu sistema lo permita.',
+        },
+        noPreference: {
+          label: 'No reducir nunca',
+          description: 'Reproduce siempre el movimiento completo, ignorando el ajuste del sistema.',
+        },
+      },
+      noteLabel: 'Nota:',
+      noteIntro: 'Xelma ya respeta la configuración del sistema globalmente mediante CSS.',
+      noteSystemReduce: 'Tu sistema operativo solicita actualmente movimiento <code>reduce</code>.',
+      noteSystemAllow:
+        'Tu sistema operativo permite actualmente movimiento <code>no-preference</code>.',
+      noteOutro: 'Usa estos controles solo si quieres anular esa configuración.',
+    },
+    developer: {
+      title: 'Desarrollador',
+      description: 'Inspecciona la configuración on-chain a la que está conectada esta compilación.',
+      viewConfig: 'Ver configuración del contrato',
+    },
+    footer: 'Las preferencias se guardan en <code>localStorage</code> bajo <keyCode>{{key}}</keyCode>.',
+    toasts: {
+      resetTitle: 'Ajustes restablecidos',
+      resetDescription: 'Todas las preferencias han vuelto a sus valores predeterminados.',
+      testSoundErrorTitle: 'No se pudo reproducir el sonido de prueba',
+      testSoundErrorDescription: 'Puede que tu navegador esté bloqueando el audio o que el sonido esté desactivado.',
+      testSoundSuccessTitle: 'Sonido de prueba reproducido',
+      testSoundSuccessDescription: 'Actívalo o desactívalo con el interruptor de arriba.',
+    },
+  },
+  connect: {
+    title: 'Conectar cartera',
+    subtitle: 'Conecta tu cartera Freighter para comenzar',
+    watchOnlyTitle: 'Modo solo lectura',
+    watchOnlySubtitle: 'Viendo una dirección sin capacidad de firma',
+    disconnect: 'Desconectar',
+    continueToDashboard: 'Continuar al panel',
+    watchOnly: {
+      toggle: 'Solo lectura: ver una dirección sin firmar',
+      active: 'Dirección de solo lectura activa',
+      network: 'Red',
+      mainnet: 'Red principal',
+      testnet: 'Red de prueba',
+      addressLabel: 'Dirección Stellar',
+      addressPlaceholder: 'GABCDEFGHIJKLMNOPQRSTUVWXYZ...',
+      addressValid: 'La dirección es válida y existe en {{network}}',
+      addressHelper: 'Introduce una dirección Stellar de 56 caracteres (empieza por G en Mainnet)',
+      validatingAddress: 'Validando dirección',
+      validating: 'Validando...',
+      viewButton: 'Ver en modo solo lectura',
+    },
+    toasts: {
+      invalidAddress: 'Introduce una dirección Stellar válida',
+    },
+  },
+  chat: {
+    title: 'Chat en vivo',
+    ariaLabel: 'Chat en vivo',
+    toggleSidebar: 'Mostrar u ocultar el chat',
+    onlineCount_one: '{{count}} usuario en línea',
+    onlineCount_other: '{{count}} usuarios en línea',
+    empty: {
+      title: 'Aún no hay mensajes',
+      description: 'Sé el primero en escribir algo en el chat.',
+    },
+    offline: {
+      title: 'Sin conexión',
+      description: 'Vuelve a conectarte para ver y enviar mensajes.',
+      banner: 'El chat está desconectado - no se pueden enviar mensajes',
+    },
+    placeholder: 'Escribe un mensaje...',
+    placeholderOffline: 'Chat desconectado...',
+    messageInput: 'Campo de mensaje',
+    send: 'Enviar mensaje',
+    errors: {
+      tooLong: 'Mensaje demasiado largo (máximo {{max}} caracteres)',
+      sendFailed: 'No se pudo enviar el mensaje. Comprueba tu conexión e inténtalo de nuevo.',
+    },
+  },
 };
 
 export default es;

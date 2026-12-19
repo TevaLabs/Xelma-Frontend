@@ -6,6 +6,7 @@ import {
   SETTINGS_STORAGE_KEY,
   useSettingsStore,
 } from '../store/useSettingsStore';
+import i18n from '../i18n';
 import Settings from './Settings';
 
 // Stub lucide icons to keep noisy SVG output out of the diff (and avoid the
@@ -71,7 +72,10 @@ describe('<Settings />', () => {
     resetStore();
   });
 
-  afterEach(() => cleanup());
+  afterEach(async () => {
+    cleanup();
+    await i18n.changeLanguage('en');
+  });
 
   it('renders the four preference sections with their headings', () => {
     renderSettings();
@@ -175,5 +179,64 @@ describe('<Settings />', () => {
     fireEvent.click(screen.getByTestId('settings-toggle-sound'));
     fireEvent.click(screen.getByTestId('settings-test-sound'));
     expect(playTestTone).toHaveBeenCalled();
+  });
+
+  describe('i18n', () => {
+    it('renders section headings, toggles and actions in Spanish when es is active', async () => {
+      await i18n.changeLanguage('es');
+      renderSettings();
+
+      expect(screen.getByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Red' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Densidad del panel' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sonido' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Modo streamer' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Movimiento' })).toBeInTheDocument();
+
+      expect(screen.getByRole('switch', { name: 'Mostrar insignia de red' })).toBeInTheDocument();
+      expect(screen.getByRole('switch', { name: 'Panel compacto' })).toBeInTheDocument();
+      expect(screen.getByRole('switch', { name: 'Activar efectos de sonido' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: /Reducir siempre/ })).toBeInTheDocument();
+      expect(screen.getByTestId('settings-reset')).toHaveTextContent(
+        'Restablecer valores predeterminados',
+      );
+      expect(screen.getByTestId('settings-test-sound')).toHaveTextContent('Probar sonido');
+      expect(screen.queryByRole('heading', { name: 'Settings' })).not.toBeInTheDocument();
+    });
+
+    it('toggles still update useSettingsStore while Spanish is active', async () => {
+      await i18n.changeLanguage('es');
+      renderSettings();
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Activar efectos de sonido' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Panel compacto' }));
+      fireEvent.click(screen.getByRole('radio', { name: /Reducir siempre/ }));
+
+      const state = useSettingsStore.getState();
+      expect(state.soundEnabled).toBe(true);
+      expect(state.compactMode).toBe(true);
+      expect(state.motionPreference).toBe('reduce');
+    });
+
+    it('dispatches the reset toast in Spanish', async () => {
+      const { toast } = await import('sonner');
+      await i18n.changeLanguage('es');
+      renderSettings();
+
+      fireEvent.click(screen.getByTestId('settings-toggle-sound'));
+      fireEvent.click(screen.getByTestId('settings-reset'));
+
+      expect(toast.success).toHaveBeenCalledWith(
+        'Ajustes restablecidos',
+        expect.objectContaining({
+          description: 'Todas las preferencias han vuelto a sus valores predeterminados.',
+        }),
+      );
+    });
+
+    it('renders the localStorage footer with the storage key in code', () => {
+      renderSettings();
+      expect(screen.getByText('xelma-settings-v1').tagName).toBe('CODE');
+    });
   });
 });

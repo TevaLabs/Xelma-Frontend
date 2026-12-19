@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+// Initialise i18next so components using useTranslation render real copy
+// (English by default) instead of raw translation keys.
+import '../i18n';
 
 // Mock global fetch (return empty JSON by default for component mount effects)
 global.fetch = vi.fn().mockResolvedValue({

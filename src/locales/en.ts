@@ -117,6 +117,145 @@ const en = {
     joinCTA: 'Join Tournament',
     ctaDisabledHint: 'Tournament mode launches after mainnet. Connect your wallet to be notified.',
   },
+  settings: {
+    eyebrow: 'Preferences',
+    title: 'Settings',
+    subtitle:
+      'Tweak Xelma to your liking. All preferences are saved locally in this browser and never sent to the server.',
+    resetToDefaults: 'Reset to defaults',
+    status: {
+      autoSaved: 'Auto-saved',
+      motionReduced: 'Motion is currently reduced.',
+      motionFull: 'Motion is currently in full effect.',
+      systemPreference: 'System prefers-reduced-motion:',
+      override: 'Override:',
+    },
+    network: {
+      title: 'Network',
+      description: 'Decide whether Xelma shows a settlement-network badge in the navbar.',
+      toggleTitle: 'Show network badge',
+      toggleDescription:
+        'Display a Mainnet / Testnet pill next to the wallet controls. Useful when juggling multiple Stellar deployments.',
+      preview: 'Preview',
+      badgeHidden: 'Badge hidden by current preference.',
+      previewShown: 'The badge appears next to the wallet controls in the navbar.',
+      previewHidden: 'The badge is hidden — only your wallet controls show in the navbar.',
+    },
+    density: {
+      title: 'Dashboard density',
+      description: 'Choose between a comfortable or compact dashboard layout.',
+      toggleTitle: 'Compact dashboard',
+      toggleDescription:
+        'Reduce padding and spacing on the dashboard, most noticeable on narrow phone screens.',
+    },
+    sound: {
+      title: 'Sound',
+      description: 'Master toggle for UI sound effects (round alerts, bet confirms, …).',
+      toggleTitle: 'Enable sound effects',
+      toggleDescription:
+        'When disabled, Xelma plays no audio no matter what individual round events fire. Sound is muted by default until you opt in.',
+      testHint:
+        'Want to confirm what this sounds like? Press the test button — it plays a short confirmation tone.',
+      testButton: 'Test sound',
+    },
+    streamer: {
+      title: 'Streamer mode',
+      description:
+        'Mirror of the public profile flag. Use this as a quick toggle without opening the profile modal.',
+      toggleTitle: 'Streamer mode',
+      toggleDescription:
+        "Highlight that you're a streamer on your public profile. This mirrors the toggle inside the Profile → Edit profile modal, so you don't need to dig into profile settings to flip it.",
+    },
+    motion: {
+      title: 'Motion',
+      description:
+        'Override the browser / operating system <code>prefers-reduced-motion</code> preference for Xelma.',
+      legend: 'Motion preference',
+      options: {
+        system: {
+          label: 'Match system',
+          description: 'Use whatever your operating system / browser is currently set to.',
+        },
+        reduce: {
+          label: 'Always reduce',
+          description: 'Force quieter, calmer motion even if your system allows it.',
+        },
+        noPreference: {
+          label: 'Never reduce',
+          description: 'Always play full motion, ignoring the OS reduced-motion setting.',
+        },
+      },
+      noteLabel: 'Note:',
+      noteIntro: 'Xelma already honors the system setting globally via CSS.',
+      noteSystemReduce: 'Your operating system is currently asking for <code>reduce</code> motion.',
+      noteSystemAllow:
+        'Your operating system is currently allowing <code>no-preference</code> motion.',
+      noteOutro: 'Use these controls only if you want to override that.',
+    },
+    developer: {
+      title: 'Developer',
+      description: 'Inspect the on-chain configuration this build is connected to.',
+      viewConfig: 'View contract config',
+    },
+    footer: 'Preferences live in <code>localStorage</code> under <keyCode>{{key}}</keyCode>.',
+    toasts: {
+      resetTitle: 'Settings reset',
+      resetDescription: 'All preferences are back to their defaults.',
+      testSoundErrorTitle: 'Could not play test sound',
+      testSoundErrorDescription: 'Your browser may be blocking audio, or sound is disabled.',
+      testSoundSuccessTitle: 'Played test sound',
+      testSoundSuccessDescription: 'Enable / disable in the toggle above.',
+    },
+  },
+  connect: {
+    title: 'Connect Wallet',
+    subtitle: 'Connect your Freighter wallet to get started',
+    watchOnlyTitle: 'Watch-Only Mode',
+    watchOnlySubtitle: 'Viewing an address without signing capability',
+    disconnect: 'Disconnect',
+    continueToDashboard: 'Continue to Dashboard',
+    watchOnly: {
+      toggle: 'Watch-only: view an address without signing',
+      active: 'Watch-only address active',
+      network: 'Network',
+      mainnet: 'Mainnet',
+      testnet: 'Testnet',
+      addressLabel: 'Stellar Address',
+      addressPlaceholder: 'GABCDEFGHIJKLMNOPQRSTUVWXYZ...',
+      addressValid: 'Address is valid and exists on {{network}}',
+      addressHelper: 'Enter a 56-character Stellar address (starts with G for Mainnet)',
+      validatingAddress: 'Validating address',
+      validating: 'Validating...',
+      viewButton: 'View in Watch-Only Mode',
+    },
+    toasts: {
+      invalidAddress: 'Please enter a valid Stellar address',
+    },
+  },
+  chat: {
+    title: 'Live Chat',
+    ariaLabel: 'Live chat',
+    toggleSidebar: 'Toggle chat sidebar',
+    onlineCount_one: '{{count}} user online',
+    onlineCount_other: '{{count}} users online',
+    empty: {
+      title: 'No messages yet',
+      description: 'Be the first to say something in the chat.',
+    },
+    offline: {
+      title: 'No connection',
+      description: 'Reconnect to see and send messages.',
+      banner: 'Chat is offline - messages cannot be sent',
+    },
+    placeholder: 'Type a message...',
+    placeholderOffline: 'Chat offline...',
+    messageInput: 'Message input',
+    send: 'Send message',
+    errors: {
+      tooLong: 'Message too long (max {{max}} characters)',
+      sendFailed: 'Message could not be sent. Check your connection and try again.',
+    },
+  },
   testFallback: 'Fallback test',
 };
 

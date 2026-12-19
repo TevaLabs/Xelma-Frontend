@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock useStellarAddressValidation
 vi.mock('../hooks/useStellarAddressValidation', () => ({
@@ -37,6 +37,7 @@ vi.mock('sonner', () => ({
   },
 }));
 
+import i18n from '../i18n';
 import Connect from './Connect';
 import { useWalletStore } from '../store/useWalletStore';
 
@@ -200,6 +201,52 @@ describe('Connect Page', () => {
       // Verify no unmocked fetch was triggered
       expect(fetchSpy).not.toHaveBeenCalled();
       fetchSpy.mockRestore();
+    });
+  });
+
+  describe('i18n (es)', () => {
+    beforeEach(async () => {
+      await i18n.changeLanguage('es');
+    });
+
+    afterEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it('renders the Freighter connect heading and subtitle in Spanish', () => {
+      render(<Connect />);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Conectar cartera');
+      expect(screen.getByText('Conecta tu cartera Freighter para comenzar')).toBeInTheDocument();
+      // Freighter flow is still rendered unchanged.
+      expect(screen.getByTestId('wallet-connect')).toBeInTheDocument();
+    });
+
+    it('renders the watch-only panel controls in Spanish', () => {
+      render(<Connect />);
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /Solo lectura: ver una dirección sin firmar/i }),
+      );
+
+      expect(screen.getByRole('button', { name: 'Red principal' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Red de prueba' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Dirección Stellar')).toBeInTheDocument();
+      expect(
+        screen.getByText(/Introduce una dirección Stellar de 56 caracteres/i),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Ver en modo solo lectura/i })).toBeDisabled();
+    });
+
+    it('renders the watch-only connected state in Spanish', () => {
+      mockWalletState('connected', 'GTEST1234567890', true);
+      render(<Connect />);
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Modo solo lectura');
+      expect(screen.getByText('Dirección de solo lectura activa')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Desconectar' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Continuar al panel' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
   });
 });

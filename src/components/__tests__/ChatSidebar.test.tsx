@@ -5,6 +5,7 @@ import { socketService } from '../../lib/socket';
 import { useConnectionStatus } from '../../hooks/useConnectionStatus';
 import { useRoundStore } from '../../store/useRoundStore';
 import type { Round } from '../../lib/api-client';
+import i18n from '../../i18n';
 
 vi.mock('../../lib/socket', () => ({
   socketService: {
@@ -283,5 +284,95 @@ describe('ChatSidebar — empty-state illustration (#446)', () => {
     const emptyStateTitle = screen.getByText(/no connection/i);
     const emojiPattern = /\p{Extended_Pictographic}/u;
     expect(emojiPattern.test(emptyStateTitle.parentElement?.textContent ?? '')).toBe(false);
+  });
+});
+
+describe('ChatSidebar — send errors', () => {
+  afterEach(() => {
+    vi.mocked(socketService.isConnected).mockReturnValue(true);
+  });
+
+  it('keeps the draft and shows an error when the socket drops before sending', () => {
+    vi.mocked(socketService.isConnected).mockReturnValue(false);
+    render(<ChatSidebar />);
+
+    const textarea = screen.getByLabelText('Message input');
+    fireEvent.change(textarea, { target: { value: 'gm' } });
+    fireEvent.click(screen.getByLabelText('Send message'));
+
+    expect(socketService.sendChat).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/message could not be sent/i);
+    expect(textarea).toHaveValue('gm');
+
+    // Typing again clears the stale error.
+    fireEvent.change(textarea, { target: { value: 'gm!' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('sends the trimmed message when the socket is connected', () => {
+    render(<ChatSidebar />);
+
+    fireEvent.change(screen.getByLabelText('Message input'), { target: { value: '  hello  ' } });
+    fireEvent.click(screen.getByLabelText('Send message'));
+
+    expect(socketService.sendChat).toHaveBeenCalledWith({ content: 'hello' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('ChatSidebar — i18n (es)', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('es');
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+    vi.mocked(useConnectionStatus).mockReturnValue({
+      status: 'connected',
+      isConnected: true,
+      isConnecting: false,
+      isReconnecting: false,
+      isDisconnected: false,
+    });
+  });
+
+  it('renders header, placeholder and controls in Spanish when connected', () => {
+    render(<ChatSidebar />);
+
+    expect(screen.getByRole('heading', { name: 'Chat en vivo' })).toBeInTheDocument();
+    expect(screen.getByText('Aún no hay mensajes')).toBeInTheDocument();
+    const input = screen.getByLabelText('Campo de mensaje');
+    expect(input).toHaveAttribute('placeholder', 'Escribe un mensaje...');
+    expect(screen.getByLabelText('Enviar mensaje')).toBeInTheDocument();
+    expect(screen.getByLabelText('Mostrar u ocultar el chat')).toBeInTheDocument();
+    expect(screen.getByLabelText('16 usuarios en línea')).toBeInTheDocument();
+  });
+
+  it('renders the offline chat copy in Spanish', () => {
+    vi.mocked(useConnectionStatus).mockReturnValue({
+      status: 'disconnected',
+      isConnected: false,
+      isConnecting: false,
+      isReconnecting: false,
+      isDisconnected: true,
+    });
+
+    render(<ChatSidebar />);
+
+    expect(screen.getByText(/El chat está desconectado/)).toBeInTheDocument();
+    expect(screen.getByText('Sin conexión')).toBeInTheDocument();
+    expect(screen.getByLabelText('Campo de mensaje')).toHaveAttribute(
+      'placeholder',
+      'Chat desconectado...',
+    );
+  });
+
+  it('renders send errors in Spanish', () => {
+    render(<ChatSidebar />);
+
+    fireEvent.change(screen.getByLabelText('Campo de mensaje'), {
+      target: { value: 'a'.repeat(501) },
+    });
+    expect(screen.getByText('Mensaje demasiado largo (máximo 500 caracteres)')).toBeInTheDocument();
   });
 });
