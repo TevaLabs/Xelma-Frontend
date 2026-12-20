@@ -10,6 +10,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 /**
  * Tournament landing page shell (issue #127).
@@ -231,6 +232,7 @@ function SchedulePlaceholder() {
 }
 
 export default function Tournament() {
+  useDocumentTitle(ROUTE_TITLES.tournament);
   const { t } = useTranslation();
 
   return (

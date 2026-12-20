@@ -20,6 +20,7 @@ import { Eye, Radio, Rows3 } from "lucide-react";
 import { ChatSidebar } from "../components/ChatSidebar";
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
+import { useDocumentTitle, ROUTE_TITLES } from "../hooks/useDocumentTitle";
 import { useRoundStore } from "../store/useRoundStore";
 import type { Round, UserPrediction, UserStats } from "../lib/api-client";
 import { educationApi, statsApi, predictionsApi } from "../lib/api-client";
@@ -209,6 +210,7 @@ const DailyTip = () => {
 
 
 const Dashboard = () => {
+  useDocumentTitle(ROUTE_TITLES.dashboard);
   const { t } = useTranslation();
   const isRoundActive = useRoundStore((state) => state.isRoundActive);
   const isLoading = useRoundStore((state) => state.isLoading);
@@ -753,7 +755,6 @@ const Dashboard = () => {
         {!isLoading && isRoundActive && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="dashboard__center lg:col-span-1 flex flex-col gap-6">
-              {isWalletConnected && <ProfileSummaryCard />}
               <PredictionCard
                 isWalletConnected={isWalletConnected}
                 isRoundActive={isRoundActive}
@@ -770,6 +771,8 @@ const Dashboard = () => {
                 />
               )}
 
+              {/* Profile summary sits directly above the player's stats once a wallet is connected. */}
+              {isWalletConnected && <ProfileSummaryCard />}
               {isWalletConnected && (
                 <StatsCard
                   stats={stats}

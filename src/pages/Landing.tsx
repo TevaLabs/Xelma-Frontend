@@ -6,6 +6,7 @@ import ModeCards from '../components/ModeCards';
 import GlassCard from '../components/ui/GlassCard';
 import StatusPill from '../components/ui/StatusPill';
 import { useNetworkStats } from '../hooks/useNetworkStats';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 function useCountUp(target: number, durationMs = 1800) {
   const [value, setValue] = useState(0);
@@ -43,6 +44,7 @@ function formatStat(value: number, type: 'rounds' | 'vxlm' | 'players') {
 }
 
 export default function Landing() {
+  useDocumentTitle(ROUTE_TITLES.landing);
   const { t } = useTranslation();
   const { stats, isStale } = useNetworkStats();
   const rounds = useCountUp(stats.totalRounds);

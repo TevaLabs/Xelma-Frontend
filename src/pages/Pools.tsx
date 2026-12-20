@@ -7,6 +7,7 @@ import Sparkline from '../components/Sparkline';
 import { getTrendLabel } from '../components/Sparkline.helpers';
 import { formatCompactNumber } from '../lib/utils';
 import { poolsApi, type PoolAsset, type PoolStats } from '../lib/api-client';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 function AssetBadge({ asset }: { asset: PoolAsset }) {
   return (
@@ -130,6 +131,7 @@ function PoolCard({ pool }: { pool: PoolStats }) {
 }
 
 export default function Pools() {
+  useDocumentTitle(ROUTE_TITLES.pools);
   const [data, setData] = useState<PoolStats[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

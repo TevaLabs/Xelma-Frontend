@@ -176,4 +176,9 @@ describe('<Settings />', () => {
     fireEvent.click(screen.getByTestId('settings-test-sound'));
     expect(playTestTone).toHaveBeenCalled();
   });
+
+  it('sets document.title for the Settings route', () => {
+    renderSettings();
+    expect(document.title).toBe('Settings — Xelma');
+  });
 });
