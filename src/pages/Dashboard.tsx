@@ -20,6 +20,7 @@ import { Eye, Radio, Rows3 } from "lucide-react";
 import { ChatSidebar } from "../components/ChatSidebar";
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
+import { useDocumentTitle, ROUTE_TITLES } from "../hooks/useDocumentTitle";
 import { useRoundStore } from "../store/useRoundStore";
 import type { Round, UserPrediction, UserStats } from "../lib/api-client";
 import { educationApi, statsApi, predictionsApi } from "../lib/api-client";
@@ -209,6 +210,7 @@ const DailyTip = () => {
 
 
 const Dashboard = () => {
+  useDocumentTitle(ROUTE_TITLES.dashboard);
   const { t } = useTranslation();
   const isRoundActive = useRoundStore((state) => state.isRoundActive);
   const isLoading = useRoundStore((state) => state.isLoading);

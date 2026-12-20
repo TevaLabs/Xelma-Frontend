@@ -10,6 +10,7 @@ import { LoadingState, ErrorState, EmptyState } from './ui/StatusStates';
 import { PanelHeader } from './ui/PanelHeader';
 import { formatVXLM } from '../lib/utils';
 import { TRANSITION, TRANSITION_COLORS, TRANSFORM_TRANSITION } from '../utils/motion';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 // ---------------------------------------------------------------------------
 // Types & constants
@@ -46,6 +47,7 @@ function mapEntryToUser(entry: LeaderboardEntry, index: number): LeaderboardUser
 // ---------------------------------------------------------------------------
 
 const Leaderboard = () => {
+  useDocumentTitle(ROUTE_TITLES.leaderboard);
   const [users, setUsers] = useState<LeaderboardUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

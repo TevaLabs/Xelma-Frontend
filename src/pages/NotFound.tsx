@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 export default function NotFound() {
+  useDocumentTitle(ROUTE_TITLES.notFound);
   return (
     <main className="xelma-grid-bg flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
       {/* Ambient glows matching Landing page */}
