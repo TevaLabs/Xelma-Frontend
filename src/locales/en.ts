@@ -141,6 +141,40 @@ const en = {
     legendDescription:
       'Legend is an optional high-reward mode where you predict the exact target price for a bonus.',
   },
+  leaderboard: {
+    title: 'Leaderboard',
+    loading: 'Loading leaderboard...',
+    timeRangeFilter: 'Time range filter',
+    filters: {
+      all: 'all',
+      daily: 'daily',
+      weekly: 'weekly',
+      monthly: 'monthly',
+    },
+    podiumAriaLabel: 'Top three leaderboard podium',
+    rankedListAriaLabel: 'Leaderboard ranked list',
+    columns: {
+      rank: 'Rank',
+      player: 'Player',
+      score: 'Score',
+    },
+    sortByRank: 'Sort by rank',
+    sortByScore: 'Sort by score',
+    walletSummary: {
+      heading: 'Current wallet summary',
+      rank: 'Rank #{{rank}}',
+      unranked: 'Unranked',
+      unrankedSubtitle: 'Predictions will place you on the leaderboard.',
+      rankedHint: 'Keep making accurate predictions to move up the leaderboard.',
+      unrankedHint:
+        'Your connected wallet has not yet appeared on the leaderboard. Continue playing to earn a rank.',
+      fallbackWallet: 'Your wallet',
+    },
+    emptyState: {
+      title: 'No leaderboard data yet',
+      message: 'Be the first to make a prediction and claim the top spot.',
+    },
+  },
   testFallback: 'Fallback test',
 };
 

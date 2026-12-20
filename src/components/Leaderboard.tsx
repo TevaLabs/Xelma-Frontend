@@ -1,8 +1,9 @@
 import { useEffect, useState, useMemo, useRef, useCallback, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
-import { Crown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Crown } from 'lucide-react';
 import IdenticonAvatar from './IdenticonAvatar';
 import { leaderboardApi, type LeaderboardEntry } from '../lib/api-client';
 import { useWalletStore, selectIsWalletConnected } from '../store/useWalletStore';
@@ -34,6 +35,9 @@ interface LeaderboardUser {
   xlm: number;
 }
 
+type SortField = 'rank' | 'score';
+type SortDirection = 'asc' | 'desc';
+
 function mapEntryToUser(entry: LeaderboardEntry, index: number): LeaderboardUser {
   const id = String(entry.id ?? entry.userId ?? index);
   const name = entry.username ?? entry.name ?? 'Anonymous';
@@ -49,9 +53,9 @@ function mapEntryToUser(entry: LeaderboardEntry, index: number): LeaderboardUser
 
 const PODIUM_SKELETON_SIZES = ['w-24 h-24', 'w-32 h-32', 'w-24 h-24'];
 
-function LeaderboardSkeleton() {
+function LeaderboardSkeleton({ loadingMessage }: { loadingMessage: string }) {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading leaderboard" className="min-h-[40vh]">
+    <div role="status" aria-busy="true" aria-label={loadingMessage} className="min-h-[40vh]">
       <div
         className="flex flex-col md:flex-row items-end justify-center gap-6 mb-16 mt-24"
         aria-hidden="true"
@@ -73,7 +77,7 @@ function LeaderboardSkeleton() {
           />
         ))}
       </div>
-      <p className="sr-only">Loading leaderboard...</p>
+      <p className="sr-only">{loadingMessage}</p>
     </div>
   );
 }
@@ -84,9 +88,12 @@ function LeaderboardSkeleton() {
 
 const Leaderboard = () => {
   useDocumentTitle(ROUTE_TITLES.leaderboard);
+  const { t } = useTranslation();
   const [users, setUsers] = useState<LeaderboardUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sortField, setSortField] = useState<SortField>('rank');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   // ── #203: URL query param for filter ──────────────────────────────────────
   const [searchParams, setSearchParams] = useSearchParams();
@@ -182,10 +189,46 @@ const Leaderboard = () => {
 
   const walletShortAddress = walletPublicKey
     ? `${walletPublicKey.slice(0, 4)}...${walletPublicKey.slice(-4)}`
-    : 'Your wallet';
+    : t('leaderboard.walletSummary.fallbackWallet');
 
   const topThree = sortedUsers.slice(0, 3);
-  const restUsers = sortedUsers.slice(3);
+  const rankedRestUsers = useMemo(
+    () => sortedUsers.slice(3).map((user, index) => ({ ...user, rank: index + 4 })),
+    [sortedUsers]
+  );
+
+  const displayedRestUsers = useMemo(() => {
+    const items = [...rankedRestUsers];
+    items.sort((a, b) => {
+      const diff = sortField === 'rank' ? a.rank - b.rank : a.xlm - b.xlm;
+      return sortDirection === 'asc' ? diff : -diff;
+    });
+    return items;
+  }, [rankedRestUsers, sortField, sortDirection]);
+
+  const handleSort = useCallback(
+    (field: SortField) => {
+      if (sortField === field) {
+        setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setSortField(field);
+        setSortDirection(field === 'rank' ? 'asc' : 'desc');
+      }
+    },
+    [sortField]
+  );
+
+  const renderSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="w-3.5 h-3.5 opacity-50" aria-hidden="true" />;
+    }
+    return sortDirection === 'asc' ? (
+      <ArrowUp className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+    );
+  };
+
   const [rank1, rank2, rank3] = topThree;
   const podiumSlots = [
     { rank: 2, user: rank2, order: 'order-2 md:order-1', medal: 'Silver', avatarSize: 'w-24 h-24', border: 'border-4 border-[#C0C0C0]', barHeight: 'h-28' },
@@ -198,7 +241,7 @@ const Leaderboard = () => {
 
   // eslint-disable-next-line react-hooks/incompatible-library -- useVirtualizer intentionally returns functions; React Compiler memoization skip is expected
   const rowVirtualizer = useVirtualizer({
-    count: restUsers.length,
+    count: displayedRestUsers.length,
     getScrollElement: () => listRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: OVERSCAN,
@@ -213,7 +256,7 @@ const Leaderboard = () => {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(44,75,253,0.15),_transparent_60%)]" />
       <div className="relative w-full max-w-4xl mx-auto">
         <h1 className="hero-headline text-3xl sm:text-4xl font-extrabold text-white text-center mb-16 tracking-tight">
-          Leaderboard
+          {t('leaderboard.title')}
         </h1>
         {children}
       </div>
@@ -221,7 +264,7 @@ const Leaderboard = () => {
   );
 
   if (loading) {
-    return containerWrapper(<LeaderboardSkeleton />);
+    return containerWrapper(<LeaderboardSkeleton loadingMessage={t('leaderboard.loading')} />);
   }
 
   if (error) {
@@ -244,11 +287,11 @@ const Leaderboard = () => {
         <PanelHeader
           variant="hero"
           className="mb-10"
-          title="Leaderboard"
+          title={t('leaderboard.title')}
           action={
             <div
               role="tablist"
-              aria-label="Time range filter"
+              aria-label={t('leaderboard.timeRangeFilter')}
               className="flex justify-center gap-2 flex-wrap"
             >
               {FILTER_OPTIONS.map((opt, index) => (
@@ -270,7 +313,7 @@ const Leaderboard = () => {
                       : 'glass-card text-gray-400 hover:text-white hover:border-cyan-500/40'
                   )}
                 >
-                  {opt}
+                  {t(`leaderboard.filters.${opt}`)}
                 </button>
               ))}
             </div>
@@ -288,7 +331,7 @@ const Leaderboard = () => {
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#22d3ee]">
-                  Current wallet summary
+                  {t('leaderboard.walletSummary.heading')}
                 </p>
                 <p className="mt-2 text-lg font-bold text-white">
                   {currentUser ? currentUser.name : walletShortAddress}
@@ -296,19 +339,21 @@ const Leaderboard = () => {
               </div>
               <div className="text-left md:text-right">
                 <p className="text-sm font-semibold text-cyan-200">
-                  {currentUser ? `Rank #${currentUserRank}` : 'Unranked'}
+                  {currentUser
+                    ? t('leaderboard.walletSummary.rank', { rank: currentUserRank })
+                    : t('leaderboard.walletSummary.unranked')}
                 </p>
                 <p className="text-sm text-gray-400">
                   {currentUser
                     ? formatVXLM(currentUser.xlm)
-                    : 'Predictions will place you on the leaderboard.'}
+                    : t('leaderboard.walletSummary.unrankedSubtitle')}
                 </p>
               </div>
             </div>
             <div className="mt-4 text-xs text-gray-400 border-t border-white/5 pt-3">
               {currentUser
-                ? 'Keep making accurate predictions to move up the leaderboard.'
-                : 'Your connected wallet has not yet appeared on the leaderboard. Continue playing to earn a rank.'}
+                ? t('leaderboard.walletSummary.rankedHint')
+                : t('leaderboard.walletSummary.unrankedHint')}
             </div>
           </div>
         )}
@@ -316,7 +361,7 @@ const Leaderboard = () => {
         {/* ── Podium ── */}
         <div
           className="flex flex-col md:flex-row items-end justify-center gap-6 mb-16 mt-24"
-          aria-label="Top three leaderboard podium"
+          aria-label={t('leaderboard.podiumAriaLabel')}
         >
           {podiumSlots.map(({ rank, user, order, medal, avatarSize, border, barHeight }) => user && (
             <div key={rank} className={`${order} flex flex-col items-center w-full md:w-1/3 group`}>
@@ -349,75 +394,126 @@ const Leaderboard = () => {
         </div>
 
         {/* ── #202: Virtualised ranked list ── */}
-        {restUsers.length > 0 ? (
-          <div
-            ref={listRef}
-            className="max-w-3xl mx-auto overflow-auto"
-            style={{ height: Math.min(restUsers.length * ROW_HEIGHT, 600) }}
-            aria-label="Leaderboard ranked list"
-          >
-            <ul
-              style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}
+        {displayedRestUsers.length > 0 ? (
+          <div className="max-w-3xl mx-auto">
+            <div
+              role="row"
+              className="mb-3 grid grid-cols-[auto_1fr_auto] items-center gap-6 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400"
             >
-              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                const user = restUsers[virtualRow.index];
-                const isCurrent = currentUser?.id === user.id;
+              <div
+                role="columnheader"
+                aria-sort={
+                  sortField === 'rank'
+                    ? sortDirection === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSort('rank')}
+                  className="inline-flex items-center gap-1 hover:text-cyan-300 transition-colors cursor-pointer"
+                  aria-label={t('leaderboard.sortByRank')}
+                >
+                  <span>{t('leaderboard.columns.rank')}</span>
+                  {renderSortIcon('rank')}
+                </button>
+              </div>
+              <div role="columnheader">
+                <span>{t('leaderboard.columns.player')}</span>
+              </div>
+              <div
+                role="columnheader"
+                className="text-right"
+                aria-sort={
+                  sortField === 'score'
+                    ? sortDirection === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSort('score')}
+                  className="inline-flex items-center gap-1 hover:text-cyan-300 transition-colors cursor-pointer"
+                  aria-label={t('leaderboard.sortByScore')}
+                >
+                  <span>{t('leaderboard.columns.score')}</span>
+                  {renderSortIcon('score')}
+                </button>
+              </div>
+            </div>
+            <div
+              ref={listRef}
+              className="overflow-auto"
+              style={{ height: Math.min(displayedRestUsers.length * ROW_HEIGHT, 600) }}
+              aria-label={t('leaderboard.rankedListAriaLabel')}
+            >
+              <ul
+                style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}
+              >
+                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                  const user = displayedRestUsers[virtualRow.index];
+                  const isCurrent = currentUser?.id === user.id;
 
-                return (
-                  <li
-                    key={user.id}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: `${virtualRow.size}px`,
-                      transform: `translateY(${virtualRow.start}px)`,
-                      padding: '0 0 12px 0',
-                    }}
-                  >
-                    <div
-                      className={clsx(
-                        `flex flex-col items-center gap-3 md:flex-row md:justify-between md:gap-0 rounded-2xl p-4 shadow-sm group h-full ${TRANSITION}`,
-                        isCurrent
-                          ? 'glass-card accent-border-teal bg-cyan-500/5'
-                          : 'glass-card hover:bg-white/5 hover:border-cyan-500/30 hover:shadow-[0_0_15px_rgba(6,182,212,0.08)] transform hover:-translate-y-0.5'
-                      )}
+                  return (
+                    <li
+                      key={user.id}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: `${virtualRow.size}px`,
+                        transform: `translateY(${virtualRow.start}px)`,
+                        padding: '0 0 12px 0',
+                      }}
                     >
-                      <div className="flex items-center gap-6 w-full justify-center md:justify-start">
-                        <span className="text-cyan-400/60 font-bold text-lg w-8 text-center tabular-nums">
-                          {virtualRow.index + 4}
-                        </span>
-                        <div className="w-12 h-12 rounded-full overflow-hidden bg-slate-900 border border-white/10 group-hover:border-cyan-500/30 transition-colors shrink-0">
-                          {user.avatar ? (
-                            <img
-                              src={user.avatar}
-                              alt={user.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <IdenticonAvatar address={user.id} name={user.name} className="w-full h-full object-cover" />
-                          )}
+                      <div
+                        className={clsx(
+                          `flex flex-col items-center gap-3 md:flex-row md:justify-between md:gap-0 rounded-2xl p-4 shadow-sm group h-full ${TRANSITION}`,
+                          isCurrent
+                            ? 'glass-card accent-border-teal bg-cyan-500/5'
+                            : 'glass-card hover:bg-white/5 hover:border-cyan-500/30 hover:shadow-[0_0_15px_rgba(6,182,212,0.08)] transform hover:-translate-y-0.5'
+                        )}
+                      >
+                        <div className="flex items-center gap-6 w-full justify-center md:justify-start">
+                          <span className="text-cyan-400/60 font-bold text-lg w-8 text-center tabular-nums">
+                            {user.rank}
+                          </span>
+                          <div className="w-12 h-12 rounded-full overflow-hidden bg-slate-900 border border-white/10 group-hover:border-cyan-500/30 transition-colors shrink-0">
+                            {user.avatar ? (
+                              <img
+                                src={user.avatar}
+                                alt={user.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <IdenticonAvatar address={user.id} name={user.name} className="w-full h-full object-cover" />
+                            )}
+                          </div>
+                          <span className="font-bold text-white text-lg group-hover:text-cyan-200 transition-colors truncate">
+                            {user.name}
+                          </span>
                         </div>
-                        <span className="font-bold text-white text-lg group-hover:text-cyan-200 transition-colors truncate">
-                          {user.name}
-                        </span>
+                        <div className="text-center md:text-right w-full md:w-auto mt-2 md:mt-0 bg-cyan-950/30 border border-cyan-500/20 px-4 py-2 rounded-xl shadow-[0_0_12px_rgba(6,182,212,0.05)] shrink-0">
+                          <span className="font-bold text-cyan-300 text-lg tabular-nums">
+                            {formatVXLM(user.xlm)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-center md:text-right w-full md:w-auto mt-2 md:mt-0 bg-cyan-950/30 border border-cyan-500/20 px-4 py-2 rounded-xl shadow-[0_0_12px_rgba(6,182,212,0.05)] shrink-0">
-                        <span className="font-bold text-cyan-300 text-lg tabular-nums">
-                          {formatVXLM(user.xlm)}
-                        </span>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
         ) : sortedUsers.length === 0 ? (
           <EmptyState
-            title="No leaderboard data yet"
-            message="Be the first to make a prediction and claim the top spot."
+            title={t('leaderboard.emptyState.title')}
+            message={t('leaderboard.emptyState.message')}
             className="max-w-xl mx-auto"
           />
         ) : null}
