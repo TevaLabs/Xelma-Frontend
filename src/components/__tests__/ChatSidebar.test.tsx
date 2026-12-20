@@ -285,3 +285,71 @@ describe('ChatSidebar — empty-state illustration (#446)', () => {
     expect(emojiPattern.test(emptyStateTitle.parentElement?.textContent ?? '')).toBe(false);
   });
 });
+
+describe('ChatSidebar — send cooldown anti-spam', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('ignores a second send within the cooldown window and announces it', () => {
+    render(<ChatSidebar />);
+
+    const textarea = screen.getByLabelText('Message input');
+    fireEvent.change(textarea, { target: { value: 'first message' } });
+    fireEvent.click(screen.getByLabelText('Send message'));
+
+    expect(socketService.sendChat).toHaveBeenCalledTimes(1);
+    expect(socketService.sendChat).toHaveBeenCalledWith({ content: 'first message' });
+
+    // Cooldown UX: send disabled + polite live-region hint.
+    const sendButton = screen.getByLabelText('Send message');
+    expect(sendButton).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(/slow down/i);
+
+    // Re-type and try again through both the button and Enter key paths.
+    fireEvent.change(textarea, { target: { value: 'spam' } });
+    fireEvent.click(sendButton);
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+
+    expect(socketService.sendChat).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows another send once the cooldown window has elapsed', async () => {
+    render(<ChatSidebar />);
+
+    const textarea = screen.getByLabelText('Message input');
+    fireEvent.change(textarea, { target: { value: 'first message' } });
+    fireEvent.click(screen.getByLabelText('Send message'));
+
+    expect(socketService.sendChat).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent(/slow down/i);
+
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    const sendButton = screen.getByLabelText('Send message');
+    expect(sendButton).not.toBeDisabled();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    fireEvent.change(textarea, { target: { value: '  second message  ' } });
+    fireEvent.click(sendButton);
+
+    expect(socketService.sendChat).toHaveBeenCalledTimes(2);
+    expect(socketService.sendChat).toHaveBeenLastCalledWith({ content: 'second message' });
+  });
+
+  it('does not start a cooldown when the send is rejected (empty input)', () => {
+    render(<ChatSidebar />);
+
+    fireEvent.click(screen.getByLabelText('Send message'));
+
+    expect(socketService.sendChat).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Send message')).not.toBeDisabled();
+  });
+});
