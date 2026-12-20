@@ -65,6 +65,16 @@ const es = {
       'Dos modos competitivos están planeados, cada uno recompensando diferentes estrategias de predicción.',
     joinCTA: 'Unirse al Torneo',
     ctaDisabledHint: 'El modo torneo se lanza después del mainnet. Conecta tu billetera para ser notificado.',
+    waitlist: {
+      heading: 'Recibe notificaciones al lanzamiento',
+      label: 'Correo electrónico',
+      placeholder: 'tú@ejemplo.com',
+      submit: 'Notifícame',
+      submitting: 'Enviando…',
+      successMessage: '¡Estás en la lista! Te notificaremos cuando los torneos estén disponibles.',
+      errorMessage: 'Algo salió mal. Por favor, inténtalo de nuevo.',
+      invalidEmail: 'Por favor, introduce una dirección de correo válida.',
+    },
   },
   footer: {
     description: 'Inteligencia colectiva de mercado en Stellar',

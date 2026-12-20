@@ -116,6 +116,16 @@ const en = {
       'Two competitive modes are planned, each rewarding different prediction strategies.',
     joinCTA: 'Join Tournament',
     ctaDisabledHint: 'Tournament mode launches after mainnet. Connect your wallet to be notified.',
+    waitlist: {
+      heading: 'Get notified at launch',
+      label: 'Email address',
+      placeholder: 'you@example.com',
+      submit: 'Notify me',
+      submitting: 'Submitting…',
+      successMessage: "You're on the list! We'll notify you when tournaments go live.",
+      errorMessage: 'Something went wrong. Please try again.',
+      invalidEmail: 'Please enter a valid email address.',
+    },
   },
   testFallback: 'Fallback test',
 };
