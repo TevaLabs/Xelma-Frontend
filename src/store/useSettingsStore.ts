@@ -34,11 +34,14 @@ export interface SettingsState {
    * Shared by the Dashboard and Settings toggles so they stay in sync.
    */
   compactMode: boolean;
+  /** UI language code (e.g. "en", "es"). */
+  language: string;
   setShowNetworkBadge: (value: boolean) => void;
   setSoundEnabled: (value: boolean) => void;
   setStreamerMode: (value: boolean) => void;
   setMotionPreference: (value: MotionPreference) => void;
   setCompactMode: (value: boolean) => void;
+  setLanguage: (value: string) => void;
   resetToDefaults: () => void;
 }
 
@@ -51,6 +54,7 @@ export const DEFAULT_SETTINGS: Omit<
   | 'setStreamerMode'
   | 'setMotionPreference'
   | 'setCompactMode'
+  | 'setLanguage'
   | 'resetToDefaults'
 > = {
   showNetworkBadge: true,
@@ -58,6 +62,7 @@ export const DEFAULT_SETTINGS: Omit<
   streamerMode: false,
   motionPreference: 'system',
   compactMode: false,
+  language: 'en',
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -69,6 +74,7 @@ export const useSettingsStore = create<SettingsState>()(
       setStreamerMode: (value) => set({ streamerMode: value }),
       setMotionPreference: (value) => set({ motionPreference: value }),
       setCompactMode: (value) => set({ compactMode: value }),
+      setLanguage: (value) => set({ language: value }),
       resetToDefaults: () => set({ ...DEFAULT_SETTINGS }),
     }),
     {
@@ -82,6 +88,7 @@ export const useSettingsStore = create<SettingsState>()(
         streamerMode: state.streamerMode,
         motionPreference: state.motionPreference,
         compactMode: state.compactMode,
+        language: state.language,
       }),
     },
   ),
@@ -95,3 +102,4 @@ export const selectSoundEnabled = (s: SettingsState) => s.soundEnabled;
 export const selectStreamerMode = (s: SettingsState) => s.streamerMode;
 export const selectMotionPreference = (s: SettingsState) => s.motionPreference;
 export const selectCompactMode = (s: SettingsState) => s.compactMode;
+export const selectLanguage = (s: SettingsState) => s.language;

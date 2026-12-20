@@ -9,6 +9,7 @@ import { useEffect, useState, useRef, useCallback, type ChangeEvent } from 'reac
 import { useTranslation } from 'react-i18next';
 import { Menu, X, Search, Eye } from 'lucide-react';
 import { useWalletStore, selectIsWalletConnected } from '../store/useWalletStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import Logo from '../assets/logo.svg';
 import { MODAL_OVERLAY, PANEL_SLIDE_RIGHT } from '../utils/motion';
@@ -80,8 +81,10 @@ export default function Navbar() {
   const connect = useWalletStore((s) => s.connect);
   const checkConnection = useWalletStore((s) => s.checkConnection);
   const isWatchOnly = useWalletStore((s) => s.isWatchOnly);
+  const language = useSettingsStore((s) => s.language);
+  const setLanguage = useSettingsStore((s) => s.setLanguage);
   const isConnecting = status === 'connecting' || status === 'checking';
-  const currentLanguage = (i18n.language || 'en').split('-')[0];
+  const currentLanguage = (language || i18n.language || 'en').split('-')[0];
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -90,7 +93,9 @@ export default function Navbar() {
   const closeMenu = useCallback(() => setIsMobileMenuOpen(false), []);
 
   const handleLanguageChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    void i18n.changeLanguage(event.target.value);
+    const next = event.target.value;
+    setLanguage(next);
+    void i18n.changeLanguage(next);
   };
 
   useEffect(() => {

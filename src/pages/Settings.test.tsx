@@ -7,6 +7,7 @@ import {
   useSettingsStore,
 } from '../store/useSettingsStore';
 import Settings from './Settings';
+import i18n from '../i18n';
 
 // Stub lucide icons to keep noisy SVG output out of the diff (and avoid the
 // jsdom canvas / sizing complications when icons render at fixed sizes).
@@ -15,8 +16,10 @@ vi.mock('lucide-react', () => ({
   CheckCircle2: (props: React.SVGProps<SVGSVGElement>) => (
     <svg data-testid="icon-check" {...props} />
   ),
+  Code: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="icon-code" {...props} />,
   Eye: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="icon-eye" {...props} />,
   Gauge: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="icon-gauge" {...props} />,
+  Globe: (props: React.SVGProps<SVGSVGElement>) => <svg data-testid="icon-globe" {...props} />,
   RefreshCw: (props: React.SVGProps<SVGSVGElement>) => (
     <svg data-testid="icon-refresh" {...props} />
   ),
@@ -58,24 +61,31 @@ function resetStore() {
     setSoundEnabled: useSettingsStore.getState().setSoundEnabled,
     setStreamerMode: useSettingsStore.getState().setStreamerMode,
     setMotionPreference: useSettingsStore.getState().setMotionPreference,
+    setCompactMode: useSettingsStore.getState().setCompactMode,
+    setLanguage: useSettingsStore.getState().setLanguage,
     resetToDefaults: useSettingsStore.getState().resetToDefaults,
   };
   useSettingsStore.setState({ ...DEFAULT_SETTINGS, ...actions });
 }
 
 describe('<Settings />', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     localStorage.clear();
     useSettingsStore.persist.clearStorage();
     resetStore();
+    await i18n.changeLanguage('en');
   });
 
-  afterEach(() => cleanup());
+  afterEach(async () => {
+    cleanup();
+    await i18n.changeLanguage('en');
+  });
 
-  it('renders the four preference sections with their headings', () => {
+  it('renders the preference sections with their headings', () => {
     renderSettings();
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Language' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Network' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Sound' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Streamer mode' })).toBeInTheDocument();
@@ -175,6 +185,21 @@ describe('<Settings />', () => {
     fireEvent.click(screen.getByTestId('settings-toggle-sound'));
     fireEvent.click(screen.getByTestId('settings-test-sound'));
     expect(playTestTone).toHaveBeenCalled();
+  });
+
+  it('changes language from Settings and persists it', async () => {
+    renderSettings();
+    const select = screen.getByTestId('settings-language-select');
+    fireEvent.change(select, { target: { value: 'es' } });
+
+    await waitFor(() => {
+      expect(useSettingsStore.getState().language).toBe('es');
+      expect(i18n.language.startsWith('es')).toBe(true);
+    });
+
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    const parsed = JSON.parse(raw as string);
+    expect(parsed.state.language).toBe('es');
   });
 
   it('sets document.title for the Settings route', () => {

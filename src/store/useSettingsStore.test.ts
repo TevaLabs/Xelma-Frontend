@@ -12,6 +12,8 @@ function resetStore() {
     setSoundEnabled: useSettingsStore.getState().setSoundEnabled,
     setStreamerMode: useSettingsStore.getState().setStreamerMode,
     setMotionPreference: useSettingsStore.getState().setMotionPreference,
+    setCompactMode: useSettingsStore.getState().setCompactMode,
+    setLanguage: useSettingsStore.getState().setLanguage,
     resetToDefaults: useSettingsStore.getState().resetToDefaults,
   };
   useSettingsStore.setState({ ...DEFAULT_SETTINGS, ...actions });
@@ -32,9 +34,11 @@ describe('useSettingsStore', () => {
       expect(state.soundEnabled).toBe(DEFAULT_SETTINGS.soundEnabled);
       expect(state.streamerMode).toBe(DEFAULT_SETTINGS.streamerMode);
       expect(state.motionPreference).toBe(DEFAULT_SETTINGS.motionPreference);
+      expect(state.language).toBe(DEFAULT_SETTINGS.language);
       expect(DEFAULT_SETTINGS.motionPreference).toBe('system');
       expect(DEFAULT_SETTINGS.soundEnabled).toBe(false);
       expect(DEFAULT_SETTINGS.showNetworkBadge).toBe(true);
+      expect(DEFAULT_SETTINGS.language).toBe('en');
     });
 
     it('exposes type-safe setters for every preference', () => {
@@ -43,6 +47,8 @@ describe('useSettingsStore', () => {
       expect(typeof state.setSoundEnabled).toBe('function');
       expect(typeof state.setStreamerMode).toBe('function');
       expect(typeof state.setMotionPreference).toBe('function');
+      expect(typeof state.setCompactMode).toBe('function');
+      expect(typeof state.setLanguage).toBe('function');
       expect(typeof state.resetToDefaults).toBe('function');
     });
   });
@@ -84,16 +90,23 @@ describe('useSettingsStore', () => {
         expect(useSettingsStore.getState().motionPreference).toBe(value);
       }
     });
+
+    it('updates language preference', () => {
+      useSettingsStore.getState().setLanguage('es');
+      expect(useSettingsStore.getState().language).toBe('es');
+    });
   });
 
   describe('resetToDefaults', () => {
     it('returns every preference to its default', () => {
-      const { setShowNetworkBadge, setSoundEnabled, setStreamerMode, setMotionPreference } =
+      const { setShowNetworkBadge, setSoundEnabled, setStreamerMode, setMotionPreference, setCompactMode, setLanguage } =
         useSettingsStore.getState();
       setShowNetworkBadge(false);
       setSoundEnabled(true);
       setStreamerMode(true);
       setMotionPreference('no-preference');
+      setCompactMode(true);
+      setLanguage('es');
 
       useSettingsStore.getState().resetToDefaults();
 
@@ -102,6 +115,8 @@ describe('useSettingsStore', () => {
       expect(state.soundEnabled).toBe(DEFAULT_SETTINGS.soundEnabled);
       expect(state.streamerMode).toBe(DEFAULT_SETTINGS.streamerMode);
       expect(state.motionPreference).toBe(DEFAULT_SETTINGS.motionPreference);
+      expect(state.compactMode).toBe(DEFAULT_SETTINGS.compactMode);
+      expect(state.language).toBe(DEFAULT_SETTINGS.language);
     });
   });
 
@@ -122,11 +137,14 @@ describe('useSettingsStore', () => {
       expect(parsed.state.soundEnabled).toBe(true);
       expect(parsed.state.streamerMode).toBe(true);
       expect(parsed.state.motionPreference).toBe(DEFAULT_SETTINGS.motionPreference);
+      expect(parsed.state.language).toBe(DEFAULT_SETTINGS.language);
       // Action / setter functions must NOT leak into localStorage.
       expect(parsed.state).not.toHaveProperty('setShowNetworkBadge');
       expect(parsed.state).not.toHaveProperty('setSoundEnabled');
       expect(parsed.state).not.toHaveProperty('setStreamerMode');
       expect(parsed.state).not.toHaveProperty('setMotionPreference');
+      expect(parsed.state).not.toHaveProperty('setCompactMode');
+      expect(parsed.state).not.toHaveProperty('setLanguage');
       expect(parsed.state).not.toHaveProperty('resetToDefaults');
     });
 

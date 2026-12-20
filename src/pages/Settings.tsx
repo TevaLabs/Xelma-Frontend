@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import {
   Bell,
   CheckCircle2,
   Code,
   Eye,
   Gauge,
+  Globe,
   Rows3,
   RefreshCw,
   Settings as SettingsIcon,
@@ -12,6 +13,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import {
   useSettingsStore,
   DEFAULT_SETTINGS,
@@ -27,6 +29,7 @@ import DevSettingsDrawer from '../components/DevSettingsDrawer';
 import { SHOW_DEV_SETTINGS } from '../lib/stellarConfig';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
+import { availableLanguages } from '../i18n';
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -127,17 +130,20 @@ const MOTION_OPTIONS: ReadonlyArray<{
 
 export default function Settings() {
   useDocumentTitle(ROUTE_TITLES.settings);
+  const { t, i18n } = useTranslation();
   const showNetworkBadge = useSettingsStore((s) => s.showNetworkBadge);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
   const streamerMode = useSettingsStore((s) => s.streamerMode);
   const motionPreference = useSettingsStore((s) => s.motionPreference);
   const compactMode = useSettingsStore((s) => s.compactMode);
+  const language = useSettingsStore((s) => s.language);
 
   const setShowNetworkBadge = useSettingsStore((s) => s.setShowNetworkBadge);
   const setSoundEnabled = useSettingsStore((s) => s.setSoundEnabled);
   const setStreamerMode = useSettingsStore((s) => s.setStreamerMode);
   const setMotionPreference = useSettingsStore((s) => s.setMotionPreference);
   const setCompactMode = useSettingsStore((s) => s.setCompactMode);
+  const setLanguage = useSettingsStore((s) => s.setLanguage);
   const resetToDefaults = useSettingsStore((s) => s.resetToDefaults);
 
   const [isDevDrawerOpen, setIsDevDrawerOpen] = useState(false);
@@ -156,15 +162,24 @@ export default function Settings() {
       soundEnabled !== DEFAULT_SETTINGS.soundEnabled ||
       streamerMode !== DEFAULT_SETTINGS.streamerMode ||
       compactMode !== DEFAULT_SETTINGS.compactMode ||
-      motionPreference !== DEFAULT_SETTINGS.motionPreference,
-    [showNetworkBadge, soundEnabled, streamerMode, motionPreference, compactMode],
+      motionPreference !== DEFAULT_SETTINGS.motionPreference ||
+      language !== DEFAULT_SETTINGS.language,
+    [showNetworkBadge, soundEnabled, streamerMode, motionPreference, compactMode, language],
   );
 
   const handleReset = () => {
     resetToDefaults();
+    const defaultLang = DEFAULT_SETTINGS.language;
+    void i18n.changeLanguage(defaultLang);
     toast.success('Settings reset', {
       description: 'All preferences are back to their defaults.',
     });
+  };
+
+  const handleLanguageChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const next = event.target.value;
+    setLanguage(next);
+    void i18n.changeLanguage(next);
   };
 
   const handleTestSound = () => {
@@ -245,6 +260,55 @@ export default function Settings() {
               Override:{' '}
               <span className="font-semibold text-gray-300">{override}</span>
             </span>
+          </div>
+        </section>
+
+        {/* Language */}
+        <section
+          aria-labelledby="settings-language-heading"
+          className="glass-card mb-6 rounded-xl p-6 sm:p-8"
+          data-testid="settings-section-language"
+        >
+          <header className="mb-6 flex items-center gap-3">
+            <div
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#2C4BFD]/15 text-[#BEC7FE]"
+              aria-hidden
+            >
+              <Globe className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 id="settings-language-heading" className="text-lg font-bold text-white">
+                Language
+              </h2>
+              <p className="text-xs text-gray-500">
+                Choose your preferred language. This also updates the navbar selector.
+              </p>
+            </div>
+          </header>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-white/[0.04] border border-[#BEC7FE]/15 px-5 py-4 sm:px-6 sm:py-5">
+            <div>
+              <label htmlFor="settings-language-select" className="text-sm font-bold tracking-wide text-white">
+                {t('navbar.languageLabel')}
+              </label>
+              <p className="mt-1 text-xs leading-relaxed text-gray-400">
+                Applies across the app and is saved in this browser.
+              </p>
+            </div>
+            <select
+              id="settings-language-select"
+              value={(language || i18n.language || 'en').split('-')[0]}
+              onChange={handleLanguageChange}
+              className="mt-2 sm:mt-0 w-full sm:w-56 rounded-lg border border-white/10 bg-[#0A0F1A]/70 px-3 py-2 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-[#2C4BFD]"
+              aria-label={t('navbar.languageLabel')}
+              data-testid="settings-language-select"
+            >
+              {availableLanguages.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.label}
+                </option>
+              ))}
+            </select>
           </div>
         </section>
 
