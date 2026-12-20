@@ -1,4 +1,7 @@
 const es = {
+  a11y: {
+    skipToContent: 'Saltar al contenido principal',
+  },
   navbar: {
     nav: {
       terminal: 'Terminal',

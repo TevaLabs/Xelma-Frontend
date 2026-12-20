@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import Navbar from './components/Navbar';
 import CommandPalette from './components/CommandPalette';
 import PageSkeleton from './components/PageSkeleton';
@@ -26,6 +27,7 @@ const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 
 function App() {
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   // Landing renders its own Footer at the bottom of its bespoke layout.
   // All other routes share the global session footer for consistent branding.
   const showGlobalFooter = pathname !== '/';
@@ -36,7 +38,7 @@ function App() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:z-[9999] focus:top-4 focus:left-4 focus:rounded-lg focus:bg-cyan-500 focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0A0F1A]"
       >
-        Skip to main content
+        {t('a11y.skipToContent')}
       </a>
       <OfflineBanner />
       <RouteProgressBar />
