@@ -19,6 +19,7 @@ import { useWalletStore } from '../store/useWalletStore';
 import type { ProfileSettingsValues } from '../lib/profileApi';
 import { Spinner } from '../components/ui/Spinner';
 import { avatarAltText } from '../utils/avatarAlt';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 const defaultProfile: ProfileSettingsValues = {
   avatarUrl: null,
@@ -82,6 +83,7 @@ function ProfileAvatar({
 }
 
 export default function Profile() {
+  useDocumentTitle(ROUTE_TITLES.profile);
   const profile = useProfileStore((s) => s.profile);
   const isLoading = useProfileStore((s) => s.isLoading);
   const error = useProfileStore((s) => s.error);

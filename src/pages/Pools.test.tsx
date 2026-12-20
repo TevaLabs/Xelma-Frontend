@@ -131,4 +131,9 @@ describe('Pools Page', () => {
       );
     });
   });
+
+  it('sets document.title for the Pools route', () => {
+    render(<Pools />);
+    expect(document.title).toBe('Pools — Xelma');
+  });
 });
