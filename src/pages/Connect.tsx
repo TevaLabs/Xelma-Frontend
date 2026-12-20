@@ -10,8 +10,10 @@ import FriendbotFundCard from '../components/FriendbotFundCard';
 import { useWalletStore } from '../store/useWalletStore';
 import { useNavigate } from 'react-router-dom';
 import { Spinner } from '../components/ui/Spinner';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 const Connect = () => {
+  useDocumentTitle(ROUTE_TITLES.connect);
   const [address, setAddress] = useState('');
   const [selectedNetwork, setSelectedNetwork] = useState<Network>('TESTNET');
   const [showAdvanced, setShowAdvanced] = useState(false);

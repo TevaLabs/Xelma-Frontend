@@ -93,4 +93,10 @@ describe('PublicProfile page', () => {
     const tradeLink = screen.getByRole('link', { name: /trade on xelma terminal/i });
     expect(tradeLink).toHaveAttribute('href', '/dashboard');
   });
+
+  it('sets document.title with the trader handle', () => {
+    renderWithHandle('@stellar_trader');
+
+    expect(document.title).toBe('@stellar_trader — Xelma');
+  });
 });

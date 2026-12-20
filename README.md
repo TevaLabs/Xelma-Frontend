@@ -348,16 +348,15 @@ afterAll(() => server.close());
 server.use(...errorHandlers.pools);
 ```
 
-**In the browser** — run Learn, Dashboard and Pools with no backend:
+**In the browser** — run Learn, Dashboard and Pools with no backend (`public/mockServiceWorker.js` is committed in the repo):
 
 ```bash
-npx msw init public/ --save   # one-time: generates public/mockServiceWorker.js
 echo "VITE_ENABLE_MSW=true" >> .env.local
 pnpm dev
 ```
 
 Set `VITE_MSW_SCENARIO=error` alongside it to make every mocked endpoint return a 500.
-The worker only starts in dev builds and is off unless `VITE_ENABLE_MSW=true`.
+The worker only starts in dev builds and is off unless `VITE_ENABLE_MSW=true`. If you upgrade `msw`, regenerate the committed worker with `npx msw init public/ --save`.
 
 ### Accessibility smoke tests
 
