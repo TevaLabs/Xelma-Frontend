@@ -49,7 +49,7 @@ describe('CommandPalette keyboard navigation (#940)', () => {
     openWithShortcut();
 
     const options = screen.getAllByRole('option');
-    expect(options).toHaveLength(6);
+    expect(options).toHaveLength(8);
     expect(selectedOption()).toBe(options[0]);
 
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
@@ -92,7 +92,7 @@ describe('CommandPalette keyboard navigation (#940)', () => {
 
     openWithShortcut();
     expect(screen.getByRole('combobox')).toHaveValue('');
-    expect(screen.getAllByRole('option')).toHaveLength(6);
+    expect(screen.getAllByRole('option')).toHaveLength(8);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox')));
   });
 
@@ -108,6 +108,36 @@ describe('CommandPalette keyboard navigation (#940)', () => {
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
 
     expect(screen.getByTestId('location')).toHaveTextContent('/pools');
+  });
+
+  it('filters and navigates to Settings on Enter', () => {
+    renderPalette();
+    openWithShortcut();
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'settings' } });
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('Settings');
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/settings');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('filters and navigates to Tournament on Enter', () => {
+    renderPalette();
+    openWithShortcut();
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'tourn' } });
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('Tournament');
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/tournament');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('handles a non-matching query without navigating or throwing', () => {

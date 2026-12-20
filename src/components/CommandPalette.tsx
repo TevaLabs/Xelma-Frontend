@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Search, LayoutDashboard, Trophy, BookOpen, Wallet, User, Droplets } from 'lucide-react';
+import { Search, LayoutDashboard, Trophy, BookOpen, Wallet, User, Droplets, Swords, Settings } from 'lucide-react';
 import clsx from 'clsx';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
@@ -17,6 +17,8 @@ const routes: RouteItem[] = [
   { label: 'Connect', to: '/connect', icon: Wallet },
   { label: 'Profile', to: '/profile', icon: User },
   { label: 'Pools', to: '/pools', icon: Droplets },
+  { label: 'Tournament', to: '/tournament', icon: Swords },
+  { label: 'Settings', to: '/settings', icon: Settings },
 ];
 
 const focusRing =
