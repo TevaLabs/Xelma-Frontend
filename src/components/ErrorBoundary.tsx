@@ -1,5 +1,6 @@
 import { Component, createRef, Fragment, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, AlertCircle, Home, RefreshCw, RotateCcw } from 'lucide-react';
+import { logger } from '../utils/logger';
 
 const MAX_RETRIES = 3;
 
@@ -36,7 +37,7 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[ErrorBoundary] uncaught error:', error, info.componentStack);
+    logger.error('[ErrorBoundary] uncaught error:', error, info.componentStack);
   }
 
   componentDidMount() {

@@ -1,5 +1,6 @@
 import { rpc, Contract, TransactionBuilder, BASE_FEE, Networks, Address, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { signTransaction } from '@stellar/freighter-api';
+import { logger } from '../utils/logger';
 
 const RPC_URL = import.meta.env.VITE_STELLAR_RPC_URL || 'https://soroban-testnet.stellar.org';
 const XELMA_CONTRACT_ID = import.meta.env.VITE_XELMA_CONTRACT_ID || 'CD7V3L7JIP52EXWLYSOWXND4F3N65QZ2R54H6M77Y3S37Z55XHLXELMA';
@@ -313,7 +314,7 @@ export function humanizeContractError(error: unknown, context = 'contract call')
         : '';
 
   // Keep the full raw error (message + stack) in the console for debugging.
-  console.error(`[xelma-contract:${context}] raw error:`, error);
+  logger.error(`[xelma-contract:${context}] raw error:`, error);
 
   if (!raw) return CONTRACT_ERROR_FALLBACK;
 
@@ -339,7 +340,7 @@ async function executeContractCall(
   try {
     account = await rpcServer.getAccount(userAddress);
   } catch (err) {
-    console.error('Failed to get account details from RPC:', err);
+    logger.error('Failed to get account details from RPC:', err);
     throw new Error('Stellar account not found or unfunded on Testnet. Please fund your address first.');
   }
 
@@ -358,7 +359,7 @@ async function executeContractCall(
   try {
     simulation = await rpcServer.simulateTransaction(tx);
   } catch (err) {
-    console.error('Transaction simulation request failed:', err);
+    logger.error('Transaction simulation request failed:', err);
     throw new Error('Simulation failed. Network error or contract invocation rejected.');
   }
 
@@ -371,7 +372,7 @@ async function executeContractCall(
   try {
     preparedTx = await rpcServer.prepareTransaction(tx);
   } catch (err) {
-    console.error('Failed to prepare transaction footprint:', err);
+    logger.error('Failed to prepare transaction footprint:', err);
     throw new Error('Failed to assemble transaction layout with simulated resources.');
   }
 
@@ -383,7 +384,7 @@ async function executeContractCall(
       networkPassphrase: NETWORK_PASSPHRASE,
     });
   } catch (err) {
-    console.error('Freighter sign transaction error:', err);
+    logger.error('Freighter sign transaction error:', err);
     throw new Error('Failed to sign transaction with Freighter wallet.');
   }
 
@@ -408,7 +409,7 @@ async function executeContractCall(
     onStatus?.('submitting');
     submission = await rpcServer.sendTransaction(transactionToSubmit);
   } catch (err) {
-    console.error('Transaction submission request failed:', err);
+    logger.error('Transaction submission request failed:', err);
     throw new Error('Failed to broadcast transaction to Stellar RPC.');
   }
 

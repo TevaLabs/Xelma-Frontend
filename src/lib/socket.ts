@@ -1,6 +1,7 @@
 import { io, Socket } from "socket.io-client";
 import { useAuthStore } from "../store/useAuthStore";
 import { getSocketUrl } from './apiConfig';
+import { logger } from '../utils/logger';
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
@@ -267,7 +268,7 @@ export const socketService = {
   // Emits with connection check
   joinRound(roundId: string) {
     if (!socket.connected) {
-      console.warn('Socket not connected, cannot join round');
+      logger.warn('Socket not connected, cannot join round');
       return;
     }
     socket.emit("join:round", roundId);
@@ -275,7 +276,7 @@ export const socketService = {
 
   joinChat(channelId: string) {
     if (!socket.connected) {
-      console.warn('Socket not connected, cannot join chat');
+      logger.warn('Socket not connected, cannot join chat');
       return;
     }
     socket.emit("join:chat", channelId);
@@ -283,7 +284,7 @@ export const socketService = {
 
   leaveChat(channelId: string) {
     if (!socket.connected) {
-      console.warn('Socket not connected, cannot leave chat');
+      logger.warn('Socket not connected, cannot leave chat');
       return;
     }
     socket.emit("leave:chat", channelId);
@@ -291,7 +292,7 @@ export const socketService = {
 
   sendChat(payload: ChatSendPayload) {
     if (!socket.connected) {
-      console.warn('Socket not connected, cannot send chat message');
+      logger.warn('Socket not connected, cannot send chat message');
       return;
     }
     socket.emit("chat:send", payload);
@@ -299,7 +300,7 @@ export const socketService = {
 
   joinNotifications(userId: string) {
     if (!socket.connected) {
-      console.warn('Socket not connected, cannot join notifications');
+      logger.warn('Socket not connected, cannot join notifications');
       return;
     }
     socket.emit("join:notifications", userId);
