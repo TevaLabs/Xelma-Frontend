@@ -1,4 +1,3 @@
-import ContributorTaskPlaceholder from '../ContributorTaskPlaceholder';
 import type { Tip } from '../../types/education';
 import { cn } from '../../lib/utils';
 
@@ -7,23 +6,27 @@ interface TipCardProps {
   className?: string;
 }
 
-/**
- * STUBBED for Stellar Wave hackathon — rebuild daily tip card.
- * Keep tip data contract; rebuild teal accent glass styling.
- */
 export const TipCard = ({ tip, className }: TipCardProps) => {
   return (
     <article
-      className={cn('rounded-2xl', className)}
+      className={cn(
+        'glass-card accent-border-teal rounded-2xl p-6',
+        className,
+      )}
       aria-labelledby={`tip-title-${tip.id}`}
     >
-      <h3 id={`tip-title-${tip.id}`} className="sr-only">
+      {tip.category && (
+        <span className="inline-block mb-3 text-xs font-semibold uppercase tracking-widest text-cyan-400">
+          {tip.category}
+        </span>
+      )}
+      <h3
+        id={`tip-title-${tip.id}`}
+        className="text-base font-bold text-white mb-2 leading-snug"
+      >
         {tip.title || 'Daily Alpha Tip'}
       </h3>
-      <ContributorTaskPlaceholder
-        title="Rebuild Tip Card"
-        issueHint={`Restore TipCard chrome for: "${tip.content.slice(0, 80)}${tip.content.length > 80 ? '…' : ''}"`}
-      />
+      <p className="text-sm text-gray-300 leading-relaxed">{tip.content}</p>
     </article>
   );
 };
