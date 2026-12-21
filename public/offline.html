@@ -4,93 +4,216 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0A0F1A" />
+    <meta name="description" content="Xelma is temporarily offline. Check your connection and try again." />
     <title>Offline — Xelma</title>
     <style>
       :root {
         color-scheme: dark;
-        background: #0a0f1a;
-        color: #f3f4f6;
-        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --background: #0A0F1A;
+        --surface: #111827;
+        --surface-raised: #1F2937;
+        --foreground: #F3F4F6;
+        --muted: #9B9B9B;
+        --brand: #2C4BFD;
+        --brand-hover: #1E3FD4;
+        --accent: #6366F1;
+        --border: rgba(190, 199, 254, 0.16);
+        font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--background);
+        color: var(--foreground);
       }
+
+      * {
+        box-sizing: border-box;
+      }
+
       body {
-        margin: 0;
         min-height: 100vh;
+        min-height: 100svh;
         display: grid;
         place-items: center;
+        margin: 0;
         padding: 24px;
-        text-align: center;
+        background:
+          radial-gradient(ellipse at 50% 0%, rgba(44, 75, 253, 0.18), transparent 52%),
+          var(--background);
       }
+
       .panel {
-        max-width: 520px;
-        width: 100%;
-        padding: 32px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        width: min(100%, 480px);
+        padding: clamp(28px, 6vw, 48px);
+        text-align: center;
+        background: linear-gradient(155deg, rgba(31, 41, 55, 0.96), rgba(17, 24, 39, 0.98));
+        border: 1px solid var(--border);
         border-radius: 24px;
-        background: rgba(15, 23, 42, 0.9);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.38);
       }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 36px;
+      }
+
+      .brand img {
+        display: block;
+        width: min(180px, 55vw);
+        height: auto;
+        max-height: 48px;
+        object-fit: contain;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 18px;
+        padding: 7px 12px;
+        color: #BEC7FE;
+        background: rgba(44, 75, 253, 0.12);
+        border: 1px solid rgba(99, 102, 241, 0.28);
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .status::before {
+        width: 7px;
+        height: 7px;
+        content: "";
+        background: #6366F1;
+        border-radius: 50%;
+        box-shadow: 0 0 12px rgba(99, 102, 241, 0.8);
+      }
+
       h1 {
-        margin: 0 0 16px;
-        font-size: clamp(2rem, 4vw, 2.75rem);
+        margin: 0 0 14px;
+        font-size: clamp(2rem, 7vw, 2.6rem);
+        font-weight: 700;
+        letter-spacing: -0.045em;
+        line-height: 1.12;
       }
-      p {
-        margin: 0 0 24px;
+
+      .message {
+        max-width: 360px;
+        margin: 0 auto 30px;
+        color: #CBD5E1;
+        font-size: 1rem;
         line-height: 1.75;
-        color: #cbd5e1;
       }
+
       .actions {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 12px;
       }
-      a,
-      button {
-        border: none;
-        border-radius: 9999px;
-        padding: 14px 24px;
-        font-size: 1rem;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      a {
-        text-decoration: none;
-        color: #0a0f1a;
-        background: #c7d2fe;
-      }
-      button {
-        background: #1d4ed8;
-        color: #ffffff;
-      }
-      button:hover,
-      a:hover {
-        opacity: 0.95;
-      }
-      .hint {
-        margin-top: 16px;
-        color: #94a3b8;
+
+      button,
+      .home-link {
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 0 22px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        font: inherit;
         font-size: 0.95rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+      }
+
+      button {
+        color: #FFFFFF;
+        background: var(--brand);
+      }
+
+      button:hover {
+        background: var(--brand-hover);
+        transform: translateY(-1px);
+      }
+
+      .home-link {
+        color: var(--foreground);
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--border);
+      }
+
+      .home-link:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(190, 199, 254, 0.32);
+      }
+
+      button:focus-visible,
+      .home-link:focus-visible {
+        outline: 3px solid #BEC7FE;
+        outline-offset: 3px;
+      }
+
+      .hint {
+        margin: 24px 0 0;
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.6;
+      }
+
+      @media (max-width: 420px) {
+        .actions {
+          flex-direction: column;
+        }
+
+        button,
+        .home-link {
+          width: 100%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
       }
     </style>
   </head>
   <body>
-    <main class="panel" role="main">
+    <main class="panel">
+      <div class="brand">
+        <img
+          src="/branding/concept-a/xelma-wordmark-concept-a-dark.svg"
+          alt="Xelma"
+          width="180"
+          height="48"
+        />
+      </div>
+      <div class="status" role="status">Connection interrupted</div>
       <h1>You're offline</h1>
-      <p>
-        Xelma is currently unavailable because your device is offline. The app shell may still be available for previously loaded content.
+      <p class="message">
+        Xelma can't reach the network right now. Check your internet connection
+        and try again when you're back online.
       </p>
       <div class="actions">
-        <button type="button" id="retry">Try again</button>
-        <a href="/">Go to home</a>
+        <button type="button" id="retry">↻ <span>Reload page</span></button>
+        <a class="home-link" href="/">Go to home</a>
       </div>
-      <p class="hint">
-        When you are back online, tap Retry to reload the app.
+      <p class="hint" aria-live="polite">
+        Your previously loaded app content may still be available.
       </p>
     </main>
     <script>
-      const retryButton = document.getElementById('retry');
-      retryButton?.addEventListener('click', () => location.reload());
-      window.addEventListener('online', () => location.reload());
+      document.getElementById("retry")?.addEventListener("click", () => {
+        location.reload();
+      });
+      window.addEventListener("online", () => location.reload());
     </script>
   </body>
 </html>
