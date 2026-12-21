@@ -42,3 +42,8 @@ pnpm storybook
 ### 4. Socket & API Fixtures for Unit/E2E Tests
 - Mock socket payloads and fixtures live in [`src/test/msw-socket-fixtures.ts`](file:///c:/Users/Administrator/Desktop/Xelma-Frontend/src/test/msw-socket-fixtures.ts).
 - Playwright E2E tests automatically stub Freighter via `mockFreighter` in [`e2e/wallet-connect.spec.ts`](file:///c:/Users/Administrator/Desktop/Xelma-Frontend/e2e/wallet-connect.spec.ts).
+- For socket-driven panels (`LiveGameStatsPanel`, `PriceChart`, `ChatSidebar`), see
+  "Method 5: Driving Socket-Powered HUD Panels" in
+  [`docs/freighter-less-fixtures.md`](./freighter-less-fixtures.md) for a
+  copy-pasteable recipe that injects `mockSocketFixtures` payloads without a
+  running backend.

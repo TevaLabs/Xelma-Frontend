@@ -95,13 +95,66 @@ pnpm test:e2e:headed
 
 ---
 
-## 📡 Method 5: Using Mock Socket Fixtures for Local Live Events
+## 📡 Method 5: Driving Socket-Powered HUD Panels with `msw-socket-fixtures`
 
-When developing components dependent on real-time price changes or round transitions:
+`LiveGameStatsPanel`, `PriceChart`, and `ChatSidebar` all subscribe directly to
+`socketService` (`src/lib/socket.ts`) — e.g. `socketService.onLiveGameStats(...)`,
+`socketService.onPriceUpdate(...)`, `socketService.onChatMessage(...)` — rather than
+taking live data as props. `src/test/msw-socket-fixtures.ts` exports ready-made
+payloads for each of these events under `mockSocketFixtures` (`.stats.liveStats`,
+`.price.single`/`.price.history`, `.chat.message`, etc.) so you can exercise these
+panels without a running Socket.IO backend.
 
-- Mock payloads live in [`src/test/msw-socket-fixtures.ts`](file:///Users/apple/Documents/GitHub/Xelma-Frontend/src/test/msw-socket-fixtures.ts).
-- Pre-defined fixtures exist for price streams (`mockSocketFixtures.price`), round state changes (`round:started`, `round:resolved`), live game statistics, and room chat.
-- Import `mockSocketFixtures` into unit tests or local MSW handlers to test real-time UI reactions.
+**Recipe (unit/integration test, copy-pasteable):**
+
+```ts
+import { render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+import { socketService } from '../lib/socket';
+import { mockSocketFixtures } from '../test/msw-socket-fixtures';
+import LiveGameStatsPanel from './LiveGameStatsPanel';
+
+vi.mock('../lib/socket', () => ({
+  socketService: {
+    connect: vi.fn(),
+    isConnected: vi.fn(() => true),
+    onLiveGameStats: vi.fn(),
+    onPredictionCreated: vi.fn(() => vi.fn()),
+  },
+}));
+
+it('renders a live stats push', async () => {
+  let statsHandler: ((payload: unknown) => void) | undefined;
+  vi.mocked(socketService.onLiveGameStats).mockImplementation((handler) => {
+    statsHandler = handler;
+    return vi.fn(); // unsubscribe
+  });
+
+  render(<LiveGameStatsPanel />);
+  statsHandler?.(mockSocketFixtures.stats.liveStats);
+
+  await waitFor(() => {
+    expect(screen.getByText(String(mockSocketFixtures.stats.liveStats.activePlayers))).toBeInTheDocument();
+  });
+});
+```
+
+This is the same pattern already used in `src/components/PriceChart.test.tsx` and
+`src/components/LiveGameStatsPanel.test.tsx` — mock `../lib/socket`, capture the
+handler passed to the relevant `on*` subscription, and invoke it directly with a
+fixture payload from `mockSocketFixtures`. The same approach works for `ChatSidebar`
+via `socketService.onChatMessage` and `mockSocketFixtures.chat.message`, and for
+`PriceChart` via `socketService.onPriceUpdate` and `mockSocketFixtures.price.single`
+or `.price.history`.
+
+For a Ladle story, import `mockSocketFixtures` the same way and pass the payload
+through whatever prop/callback the story already uses to seed the component — see
+Method 3 above for running `pnpm storybook`.
+
+> `createSocketMSWHandlers()` (also exported from `msw-socket-fixtures.ts`) wires a
+> `msw/ws` handler for use in lower-level WebSocket-transport tests; most component
+> and story work is better served by the direct-invocation recipe above since it
+> doesn't depend on Socket.IO's wire protocol.
 
 ---
 
