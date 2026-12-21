@@ -6,8 +6,10 @@ import { GuideCard } from "../components/education/GuideCard";
 import { TipCard } from "../components/education/TipCard";
 import { LoadingState, ErrorState, EmptyState } from "../components/ui/StatusStates";
 import { BookMarked, GraduationCap, Telescope } from "lucide-react";
+import { useDocumentTitle, ROUTE_TITLES } from "../hooks/useDocumentTitle";
 
 const LearnPage = () => {
+    useDocumentTitle(ROUTE_TITLES.learn);
     const [guides, setGuides] = useState<Guide[]>([]);
     const [tip, setTip] = useState<Tip | null>(null);
     const [loading, setLoading] = useState(true);

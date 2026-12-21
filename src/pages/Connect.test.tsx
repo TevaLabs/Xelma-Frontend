@@ -202,6 +202,11 @@ describe('Connect Page', () => {
       expect(fetchSpy).not.toHaveBeenCalled();
       fetchSpy.mockRestore();
     });
+
+    it('sets document.title for the Connect route', () => {
+      render(<Connect />);
+      expect(document.title).toBe('Connect Wallet — Xelma');
+    });
   });
 
   describe('i18n (es)', () => {

@@ -106,4 +106,12 @@ describe('LearnPage', () => {
         });
         expect(screen.getByText(/No tip today/i)).toBeInTheDocument();
     });
+
+    it('sets document.title for the Learn route', () => {
+        mockedEducationApi.getGuides.mockReturnValue(new Promise(() => { }));
+        mockedEducationApi.getTip.mockReturnValue(new Promise(() => { }));
+
+        render(<LearnPage />);
+        expect(document.title).toBe('Learn — Xelma');
+    });
 });
