@@ -238,6 +238,8 @@ describe('<Settings />', () => {
       renderSettings();
       expect(screen.getByText('xelma-settings-v1').tagName).toBe('CODE');
     });
+  });
+
   it('sets document.title for the Settings route', () => {
     renderSettings();
     expect(document.title).toBe('Settings — Xelma');
