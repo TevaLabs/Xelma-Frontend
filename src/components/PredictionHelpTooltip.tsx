@@ -1,15 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface PredictionHelpTooltipProps {
   id?: string;
   className?: string;
 }
 
-// TODO: confirm copy with product
 export function PredictionHelpTooltip({
   id = 'prediction-help-popover',
   className = '',
 }: PredictionHelpTooltipProps) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -60,7 +61,7 @@ export function PredictionHelpTooltip({
         ref={triggerRef}
         type="button"
         onClick={toggleOpen}
-        aria-label="Help: Legend and Precision rules"
+        aria-label={t('predictionHelp.ariaLabel')}
         aria-expanded={isOpen}
         aria-controls={id}
         className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-gray-500 hover:border-gray-300 text-gray-400 hover:text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-colors"
@@ -76,35 +77,35 @@ export function PredictionHelpTooltip({
           className="absolute left-0 top-full mt-2 z-50 w-72 rounded-xl bg-gray-900 border border-gray-700 p-4 text-xs text-gray-200 shadow-xl space-y-3"
         >
           <div className="flex items-center justify-between border-b border-gray-800 pb-2">
-            <span className="font-bold text-sm text-white">Prediction Rules</span>
+            <span className="font-bold text-sm text-white">{t('predictionHelp.title')}</span>
             <button
               type="button"
               onClick={handleClose}
               className="text-gray-400 hover:text-white font-bold p-1"
-              aria-label="Close prediction help"
+              aria-label={t('predictionHelp.ariaClose')}
             >
               ✕
             </button>
           </div>
 
           <div>
-            <span className="font-semibold text-cyan-400 block mb-0.5">UP/DOWN</span>
+            <span className="font-semibold text-cyan-400 block mb-0.5">{t('predictionHelp.upDownLabel')}</span>
             <p className="text-gray-300">
-              Predict whether the asset price will go UP or DOWN by the end of the round.
+              {t('predictionHelp.upDownDescription')}
             </p>
           </div>
 
           <div>
-            <span className="font-semibold text-yellow-400 block mb-0.5">Precision</span>
+            <span className="font-semibold text-yellow-400 block mb-0.5">{t('predictionHelp.precisionLabel')}</span>
             <p className="text-gray-300">
-              Precision specifies the exact target price value with up to 4 decimal places.
+              {t('predictionHelp.precisionDescription')}
             </p>
           </div>
 
           <div>
-            <span className="font-semibold text-purple-400 block mb-0.5">Legend</span>
+            <span className="font-semibold text-purple-400 block mb-0.5">{t('predictionHelp.legendLabel')}</span>
             <p className="text-gray-300">
-              Legend is an optional high-reward mode where you predict the exact target price for a bonus.
+              {t('predictionHelp.legendDescription')}
             </p>
           </div>
         </div>
