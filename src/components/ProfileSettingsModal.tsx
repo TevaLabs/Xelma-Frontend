@@ -192,7 +192,7 @@ function ProfileSettingsForm({
     const mimeType = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
     if (!ALLOWED_IMAGE_TYPES.includes(mimeType as (typeof ALLOWED_IMAGE_TYPES)[number])) {
       toast.error("Invalid file type", {
-        description: "Please upload a PNG, JPG, or WEBP image.",
+        description: "Please upload a PNG, JPEG, or WebP image.",
       });
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
