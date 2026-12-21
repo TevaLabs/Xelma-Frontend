@@ -88,6 +88,15 @@ export default defineConfig({
           if (id.includes("socket.io-client")) {
             return "socket";
           }
+          if (id.includes("i18next") || id.includes("react-i18next")) {
+            return "i18n";
+          }
+          if (id.includes("zod")) {
+            return "zod";
+          }
+          if (id.includes("@radix-ui/react-dialog")) {
+            return "radix-dialog";
+          }
         },
       },
     },

@@ -5,6 +5,7 @@ import { useConnectionStatus } from "../hooks/useConnectionStatus";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useRoundStore, selectActiveChatChannelId } from "../store/useRoundStore";
 import { formatRelativeTime } from "../lib/utils";
+import { linkifyText } from "../utils/linkify";
 import EmptyState from "./EmptyState";
 import { ChatOfflineIllustration } from "./icons/StellarIllustrations";
 import { MODAL_OVERLAY, TRANSFORM_TRANSITION } from "../utils/motion";
@@ -354,9 +355,10 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
                     {formatRelativeTime(message.timestamp)}
                   </span>
                 </div>
-                <p className="font-['DM_Sans'] font-normal text-sm text-gray-300 text-wrap wrap-break-word">
-                  {message.content}
-                </p>
+                <p 
+                  className="font-['DM_Sans'] font-normal text-sm text-gray-300 text-wrap wrap-break-word"
+                  dangerouslySetInnerHTML={{ __html: linkifyText(message.content) }}
+                />
               </div>
             </div>
           ))}
