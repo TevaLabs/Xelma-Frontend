@@ -15,8 +15,9 @@ declare module 'virtual:pwa-register' {
   export interface RegisterSWOptions {
     immediate?: boolean;
     onRegistered?: (registration: ServiceWorkerRegistrationLike | undefined) => void;
+    onNeedRefresh?: () => void;
     onRegisterError?: (error: unknown) => void;
   }
 
-  export function registerSW(options: RegisterSWOptions): void;
+  export function registerSW(options: RegisterSWOptions): (reloadPage?: boolean) => Promise<void>;
 }

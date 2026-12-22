@@ -84,19 +84,27 @@ export const AvatarCropModal: React.FC<Props> = ({ imageSrc, onCropComplete, onC
     drawPreview();
   }, [drawPreview]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handlePointerDown = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
-    setDragStart({ x: e.clientX - offsetX, y: e.clientY - offsetY });
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    setDragStart({ x: clientX - offsetX, y: clientY - offsetY });
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
+  const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging) return;
-    setOffsetX(e.clientX - dragStart.x);
-    setOffsetY(e.clientY - dragStart.y);
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    setOffsetX(clientX - dragStart.x);
+    setOffsetY(clientY - dragStart.y);
   };
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (isDragging) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+      setIsDragging(false);
+    }
   };
 
   const handleApply = () => {
@@ -147,13 +155,13 @@ export const AvatarCropModal: React.FC<Props> = ({ imageSrc, onCropComplete, onC
 
           <div className="mt-5 flex flex-col items-center justify-center">
             <div
-              className="relative h-52 w-52 overflow-hidden rounded-full border-4 border-[#2C4BFD] bg-gray-950 cursor-grab active:cursor-grabbing shadow-inner"
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
-              onMouseLeave={handleMouseUp}
+              className="relative h-52 w-52 overflow-hidden rounded-full border-4 border-[#2C4BFD] bg-gray-950 cursor-grab active:cursor-grabbing shadow-inner touch-none"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
             >
-              <canvas ref={canvasRef} width={200} height={200} className="h-full w-full pointer-events-none" />
+              <canvas ref={canvasRef} width={200} height={200} className="h-full w-full" />
             </div>
 
             <div className="mt-5 w-full max-w-xs space-y-3">

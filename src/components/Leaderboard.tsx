@@ -6,10 +6,11 @@ import { Crown } from 'lucide-react';
 import IdenticonAvatar from './IdenticonAvatar';
 import { leaderboardApi, type LeaderboardEntry } from '../lib/api-client';
 import { useWalletStore, selectIsWalletConnected } from '../store/useWalletStore';
-import { LoadingState, ErrorState, EmptyState } from './ui/StatusStates';
+import { ErrorState, EmptyState } from './ui/StatusStates';
 import { PanelHeader } from './ui/PanelHeader';
 import { formatVXLM } from '../lib/utils';
 import { TRANSITION, TRANSITION_COLORS, TRANSFORM_TRANSITION } from '../utils/motion';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 // ---------------------------------------------------------------------------
 // Types & constants
@@ -42,10 +43,47 @@ function mapEntryToUser(entry: LeaderboardEntry, index: number): LeaderboardUser
 }
 
 // ---------------------------------------------------------------------------
+// Loading skeleton (#1162) — mirrors the podium + ranked-list layout so data
+// replaces placeholders in place instead of causing a layout jump.
+// ---------------------------------------------------------------------------
+
+const PODIUM_SKELETON_SIZES = ['w-24 h-24', 'w-32 h-32', 'w-24 h-24'];
+
+function LeaderboardSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading leaderboard" className="min-h-[40vh]">
+      <div
+        className="flex flex-col md:flex-row items-end justify-center gap-6 mb-16 mt-24"
+        aria-hidden="true"
+      >
+        {PODIUM_SKELETON_SIZES.map((size, index) => (
+          <div key={index} className="flex flex-col items-center w-full md:w-1/3">
+            <div className={clsx(size, 'rounded-full bg-white/5 animate-pulse mb-4')} />
+            <div className="h-4 w-20 rounded bg-white/5 animate-pulse mb-2" />
+            <div className="h-5 w-16 rounded-full bg-white/5 animate-pulse" />
+          </div>
+        ))}
+      </div>
+      <div className="max-w-3xl mx-auto space-y-3" aria-hidden="true">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div
+            key={index}
+            className="rounded-2xl bg-white/5 animate-pulse"
+            style={{ height: ROW_HEIGHT - 12 }}
+          />
+        ))}
+      </div>
+      <p className="sr-only">Loading leaderboard...</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 const Leaderboard = () => {
+  useDocumentTitle(ROUTE_TITLES.leaderboard);
   const [users, setUsers] = useState<LeaderboardUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -183,9 +221,7 @@ const Leaderboard = () => {
   );
 
   if (loading) {
-    return containerWrapper(
-      <LoadingState message="Loading leaderboard..." className="min-h-[40vh]" />
-    );
+    return containerWrapper(<LeaderboardSkeleton />);
   }
 
   if (error) {

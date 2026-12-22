@@ -3,6 +3,7 @@ import { useNotificationsStore } from '../store/useNotificationsStore';
 import { Check } from './icons';
 import { LoadingState, ErrorState, EmptyState } from './ui/StatusStates';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { formatRelativeTime } from '../lib/utils';
 
 const NotificationsPanel: React.FC<{ id: string; onClose: () => void }> = ({
   id,
@@ -107,8 +108,11 @@ const NotificationsPanel: React.FC<{ id: string; onClose: () => void }> = ({
                 <div className="min-w-0">
                   <div className="font-semibold text-white">{n.title}</div>
                   <div className="text-sm text-gray-300">{n.message}</div>
-                  <div className="text-xs text-gray-400 mt-1">
-                    {new Date(n.createdAt).toLocaleString()}
+                  <div
+                    className="text-xs text-gray-400 mt-1"
+                    title={new Date(n.createdAt).toLocaleString()}
+                  >
+                    {formatRelativeTime(n.createdAt)}
                   </div>
                 </div>
                 {!n.read && (

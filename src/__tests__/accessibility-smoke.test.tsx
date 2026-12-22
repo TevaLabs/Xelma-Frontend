@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import { render } from '@testing-library/react';
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import axe from 'axe-core';
 import '../i18n';
@@ -263,19 +263,7 @@ async function assertNoSeriousViolations(
 // Tests
 // ═══════════════════════════════════════════════════════════
 
-const ORIGINAL_TITLE = document.title;
-
 describe('Accessibility Smoke Tests', () => {
-  beforeAll(() => {
-    // Set a document title so axe's document-title rule passes
-    document.title = 'Xelma — Collective Market Intelligence on Stellar';
-  });
-
-  afterAll(() => {
-    // Restore original document title to avoid leaking state
-    document.title = ORIGINAL_TITLE;
-  });
-
   describe('Landing Page', () => {
     it('has no serious axe-core violations', async () => {
       const { container } = render(
@@ -299,6 +287,16 @@ describe('Accessibility Smoke Tests', () => {
   });
 
   describe('Dashboard Page', () => {
+    it('sets the Dashboard document.title', () => {
+      render(
+        <MemoryRouter>
+          <Dashboard />
+        </MemoryRouter>,
+      );
+
+      expect(document.title).toBe('Dashboard — Xelma');
+    });
+
     it('has no serious axe-core violations', async () => {
       const { container } = render(
         <MemoryRouter>

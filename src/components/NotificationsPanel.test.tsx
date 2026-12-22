@@ -288,10 +288,21 @@ describe('NotificationsPanel', () => {
       // Check first notification
       expect(screen.getByText('Round Started')).toBeInTheDocument();
       expect(screen.getByText('A new prediction round has started')).toBeInTheDocument();
-      
-      // Check formatted date
-      const formattedDate = new Date('2024-01-01T10:00:00Z').toLocaleString();
-      expect(screen.getByText(formattedDate)).toBeInTheDocument();
+    });
+
+    it('shows a humanized relative time, with the full absolute timestamp available on hover via title (#1164)', () => {
+      render(<NotificationsPanel {...defaultProps} />);
+
+      const absolute = new Date('2024-01-01T10:00:00Z').toLocaleString();
+      const relativeLabel = screen.getByTitle(absolute);
+
+      // Old timestamps (these fixtures are long past "now") fall back to a
+      // locale date string rather than a relative label, per
+      // formatRelativeTime's documented >30-day behavior — either way it
+      // must not be the raw ISO string, and the title must carry the exact
+      // absolute value for a tooltip/hover reveal.
+      expect(relativeLabel.textContent).not.toBe('2024-01-01T10:00:00Z');
+      expect(relativeLabel).toHaveAttribute('title', absolute);
     });
 
     it('applies correct styling for read vs unread notifications', () => {

@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Check, Copy, Share2, Trophy, TrendingUp, Activity, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import IdenticonAvatar from '../components/IdenticonAvatar';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function PublicProfile() {
   const { handle = 'player' } = useParams<{ handle: string }>();
@@ -10,6 +11,7 @@ export default function PublicProfile() {
 
   const cleanHandle = handle.replace(/^@+/, '') || 'player';
   const displayName = cleanHandle.charAt(0).toUpperCase() + cleanHandle.slice(1);
+  useDocumentTitle(`@${cleanHandle}`);
 
   const handleCopyUrl = async () => {
     try {
