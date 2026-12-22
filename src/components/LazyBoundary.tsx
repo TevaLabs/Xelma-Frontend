@@ -1,5 +1,6 @@
 import { Component, createRef, Fragment, type ErrorInfo, type ReactNode } from 'react';
 import { AlertCircle, AlertTriangle, Home, RefreshCw, RotateCcw } from 'lucide-react';
+import { logger } from '../utils/logger';
 
 const MAX_RETRIES = 3;
 
@@ -31,7 +32,7 @@ class LazyBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[LazyBoundary] chunk load error:', error, info.componentStack);
+    logger.error('[LazyBoundary] chunk load error:', error, info.componentStack);
   }
 
   componentDidMount() {
