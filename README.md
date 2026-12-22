@@ -404,3 +404,20 @@ Currently, two official React Fast Refresh plugins are available:
 - [`@vitejs/plugin-react-swc`](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) (SWC)
 
 This project uses `@vitejs/plugin-react`.
+
+## SEO: robots.txt and sitemap.xml
+
+`public/robots.txt` and `public/sitemap.xml` are served as-is by Vite (dev,
+`vite preview`, and the production build all pass through `public/`
+unchanged). They assume the production host is `https://xelma.io` — update
+both files if that changes.
+
+- `robots.txt` allows crawling of the public, content-bearing routes
+  (`/`, `/leaderboard`, `/learn`, `/pools`, `/tournament`, `/connect`,
+  `/u/:handle`) and disallows the wallet-gated ones (`/dashboard`,
+  `/settings`, `/profile`), which have no content worth indexing and
+  redirect unauthenticated visitors anyway.
+- `sitemap.xml` lists the static public routes only (`/`, `/leaderboard`,
+  `/learn`, `/pools`, `/tournament`). `/u/:handle` is per-user and dynamic,
+  so it isn't enumerable here — crawlers can still reach it via `Allow` in
+  `robots.txt` and in-app links.
