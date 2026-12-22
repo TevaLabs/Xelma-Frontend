@@ -12,6 +12,12 @@ import { MODAL_OVERLAY, TRANSFORM_TRANSITION } from "../utils/motion";
 
 const MAX_MESSAGE_LENGTH = 500;
 
+/**
+ * Minimum gap between chat sends. Enter-spam floods the channel before the
+ * server-side rate limiter kicks in, so the client enforces a short cooldown.
+ */
+const SEND_COOLDOWN_MS = 1_000;
+
 interface Message {
   id: string;
   username: string;
@@ -110,6 +116,9 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  // Active send cooldown: hides the helper hint and blocks sends until cleared.
+  const [isCoolingDown, setIsCoolingDown] = useState(false);
+  const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [onlineCount] = useState(16);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
@@ -212,8 +221,25 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
     };
   }, [channelId]);
 
+  // Clear any pending cooldown timer when the sidebar unmounts so it never
+  // updates state on an unmounted component.
+  useEffect(() => {
+    return () => {
+      if (cooldownTimerRef.current) {
+        clearTimeout(cooldownTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleSendMessage = () => {
-    if (!inputValue.trim() || !isConnected || inputValue.length > MAX_MESSAGE_LENGTH) return;
+    if (
+      !inputValue.trim() ||
+      !isConnected ||
+      inputValue.length > MAX_MESSAGE_LENGTH ||
+      isCoolingDown
+    ) {
+      return;
+    }
 
     // Emit chat:send to the server instead of pushing to local state.
     // The server will broadcast chat:message back to all clients in the
@@ -221,7 +247,17 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
     socketService.sendChat({ content: inputValue.trim() });
 
     setInputValue("");
-    
+
+    // Start the anti-spam cooldown window.
+    setIsCoolingDown(true);
+    if (cooldownTimerRef.current) {
+      clearTimeout(cooldownTimerRef.current);
+    }
+    cooldownTimerRef.current = setTimeout(() => {
+      cooldownTimerRef.current = null;
+      setIsCoolingDown(false);
+    }, SEND_COOLDOWN_MS);
+
     // Force scroll after sending a message
     setTimeout(() => scrollToBottom(true), 50);
   };
@@ -393,21 +429,29 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
             />
             <button
               className={`btn-primary flex items-center justify-center min-w-[36px] w-9 h-9 p-0 rounded-lg shrink-0 ${
-                !isConnected || inputValue.length > MAX_MESSAGE_LENGTH ? 'opacity-50 cursor-not-allowed' : ''
+                !isConnected || inputValue.length > MAX_MESSAGE_LENGTH || isCoolingDown ? 'opacity-50 cursor-not-allowed' : ''
               }`}
-              disabled={!isConnected || inputValue.length > MAX_MESSAGE_LENGTH}
+              disabled={!isConnected || inputValue.length > MAX_MESSAGE_LENGTH || isCoolingDown}
               onClick={handleSendMessage}
               aria-label="Send message"
+              aria-disabled={!isConnected || inputValue.length > MAX_MESSAGE_LENGTH || isCoolingDown}
             >
               <SendIcon />
             </button>
           </div>
-          <div className="flex items-center justify-between mt-1.5 px-1">
-            {inputValue.length > MAX_MESSAGE_LENGTH && (
-              <span className="text-xs text-red-400">
-                Message too long (max {MAX_MESSAGE_LENGTH} characters)
-              </span>
-            )}
+          <div className="flex items-center justify-between gap-3 mt-1.5 px-1">
+            <span className="flex items-center gap-3 text-xs">
+              {inputValue.length > MAX_MESSAGE_LENGTH && (
+                <span className="text-red-400">
+                  Message too long (max {MAX_MESSAGE_LENGTH} characters)
+                </span>
+              )}
+              {isCoolingDown && (
+                <span className="text-amber-400" role="status" aria-live="polite">
+                  Slow down — you can send another message in a moment.
+                </span>
+              )}
+            </span>
             <span className={`text-xs ml-auto ${
               inputValue.length > MAX_MESSAGE_LENGTH ? 'text-red-400' : 'text-gray-400'
             }`}>
