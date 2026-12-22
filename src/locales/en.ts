@@ -59,6 +59,16 @@ const en = {
   footer: {
     description: 'Collective market intelligence on Stellar',
   },
+  notFound: {
+    signalLost: 'Signal lost',
+    unknownRoute: 'Unknown route',
+    title: "This path doesn't exist",
+    description: 'The route you navigated to has no matching endpoint in the prediction terminal. It may have been moved or never existed.',
+    tipLabel: 'Tip:',
+    tip: 'Head back to the dashboard to browse active rounds and pools.',
+    backHome: 'Back to Home',
+    openTerminal: 'Open Terminal',
+  },
   dashboard: {
     refresh: 'Refresh',
     walletPrompt: {

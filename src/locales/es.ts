@@ -83,6 +83,16 @@ const es = {
   footer: {
     description: 'Inteligencia colectiva de mercado en Stellar',
   },
+  notFound: {
+    signalLost: 'Señal perdida',
+    unknownRoute: 'Ruta desconocida',
+    title: 'Esta ruta no existe',
+    description: 'La ruta a la que llegaste no tiene un destino en la terminal de predicción. Es posible que se haya movido o que nunca haya existido.',
+    tipLabel: 'Consejo:',
+    tip: 'Vuelve al panel para explorar rondas y grupos activos.',
+    backHome: 'Volver al inicio',
+    openTerminal: 'Abrir terminal',
+  },
   dashboard: {
     refresh: 'Actualizar',
     walletPrompt: {
