@@ -412,6 +412,24 @@ describe('Dashboard', () => {
     });
   });
 
+  describe('daily tip', () => {
+    it("renders today's cached tip instead of the loading skeleton", () => {
+      localStorage.setItem(
+        'xelma_daily_tip',
+        JSON.stringify({
+          date: new Date().toISOString().slice(0, 10),
+          tip: { id: 'tip-1', title: 'Cached daily tip', content: 'Tip body', createdAt: '2026-01-01T00:00:00.000Z' },
+        }),
+      );
+
+      render(<Dashboard />);
+
+      expect(screen.getByRole('heading', { name: 'Cached daily tip' })).toBeInTheDocument();
+      expect(screen.queryByLabelText('Loading daily tip')).not.toBeInTheDocument();
+      expect(educationApi.getTip).not.toHaveBeenCalled();
+    });
+  });
+
   describe('density toggle', () => {
     it('defaults to comfortable density', () => {
       render(<Dashboard />);

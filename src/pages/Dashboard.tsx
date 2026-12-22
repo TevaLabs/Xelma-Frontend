@@ -20,10 +20,11 @@ import { Eye, Radio, Rows3 } from "lucide-react";
 import { ChatSidebar } from "../components/ChatSidebar";
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
+import { useDailyTip } from "../hooks/useDailyTip";
 import { useDocumentTitle, ROUTE_TITLES } from "../hooks/useDocumentTitle";
 import { useRoundStore } from "../store/useRoundStore";
 import type { Round, UserPrediction, UserStats } from "../lib/api-client";
-import { educationApi, statsApi, predictionsApi } from "../lib/api-client";
+import { statsApi, predictionsApi } from "../lib/api-client";
 import { useWalletStore, selectIsWalletConnected } from "../store/useWalletStore";
 import {
   useSettingsStore,
@@ -36,7 +37,6 @@ import {
   playRoundResolutionCue,
 } from "../utils/audioController";
 import { TipCard } from "../components/education/TipCard";
-import type { Tip } from "../types/education";
 import EmptyState from '../components/EmptyState';
 import { NoRoundsIllustration } from '../components/icons/StellarIllustrations';
 import DashboardSkeleton from '../components/DashboardSkeleton';
@@ -122,57 +122,8 @@ function mapPredictionToActivityItem(pred: UserPrediction): RecentActivityItem {
   };
 }
 
-const DAILY_TIP_CACHE_KEY = "xelma_daily_tip";
-
 const DailyTip = () => {
-  const [tip, setTip] = useState<Tip | null>(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const cached = localStorage.getItem(DAILY_TIP_CACHE_KEY);
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached) as { date: string; tip: Tip };
-        if (parsed.date === today && parsed.tip) {
-          return parsed.tip;
-        }
-      } catch {
-        // corrupted cache
-      }
-    }
-    return null;
-  });
-  const [loading, setLoading] = useState(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const cached = localStorage.getItem(DAILY_TIP_CACHE_KEY);
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached) as { date: string; tip: Tip };
-        if (parsed.date === today && parsed.tip) {
-          return parsed.tip;
-        }
-      } catch {
-        // corrupted cache
-      }
-    }
-    return true;
-  });
-
-  useEffect(() => {
-    if (tip !== null) return;
-
-    const today = new Date().toISOString().slice(0, 10);
-    void educationApi.getTip().then((fetched) => {
-      if (fetched) {
-        localStorage.setItem(
-          DAILY_TIP_CACHE_KEY,
-          JSON.stringify({ date: today, tip: fetched })
-        );
-        setTip(fetched);
-      }
-      setLoading(false);
-    }).catch(() => {
-      setLoading(false);
-    });
-  }, [tip]);
+  const { tip, loading } = useDailyTip();
 
   if (loading) {
     return (
