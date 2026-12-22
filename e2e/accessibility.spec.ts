@@ -10,6 +10,9 @@ declare global {
 const routes = [
   { name: 'Landing', path: '/' },
   { name: 'Dashboard', path: '/dashboard' },
+  { name: 'Learn', path: '/learn' },
+  { name: 'Pools', path: '/pools' },
+  { name: 'Leaderboard', path: '/leaderboard' },
 ] as const;
 
 test.describe('E2E accessibility scan', () => {

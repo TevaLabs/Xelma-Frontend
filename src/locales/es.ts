@@ -69,8 +69,32 @@ const es = {
     joinCTA: 'Unirse al Torneo',
     ctaDisabledHint: 'El modo torneo se lanza después del mainnet. Conecta tu billetera para ser notificado.',
   },
+  predictionHelp: {
+    ariaLabel: 'Ayuda: Reglas de Leyenda y Precisión',
+    ariaClose: 'Cerrar ayuda de predicción',
+    title: 'Reglas de predicción',
+    upDownLabel: 'ARRIBA/ABAJO',
+    upDownDescription:
+      'Predice si el precio del activo subirá o bajará al final de la ronda.',
+    precisionLabel: 'Precisión',
+    precisionDescription:
+      'La precisión especifica el valor exacto del precio objetivo con hasta 4 decimales.',
+    legendLabel: 'Leyenda',
+    legendDescription:
+      'Leyenda es un modo opcional de alta recompensa donde predices el precio objetivo exacto para obtener un bono.',
+  },
   footer: {
     description: 'Inteligencia colectiva de mercado en Stellar',
+  },
+  notFound: {
+    signalLost: 'Señal perdida',
+    unknownRoute: 'Ruta desconocida',
+    title: 'Esta ruta no existe',
+    description: 'La ruta a la que llegaste no tiene un destino en la terminal de predicción. Es posible que se haya movido o que nunca haya existido.',
+    tipLabel: 'Consejo:',
+    tip: 'Vuelve al panel para explorar rondas y grupos activos.',
+    backHome: 'Volver al inicio',
+    openTerminal: 'Abrir terminal',
   },
   dashboard: {
     refresh: 'Actualizar',
@@ -120,6 +144,7 @@ const es = {
       connectRequired: 'Conecta tu cartera para cambiar al modo En cadena',
     },
   },
+  testFallback: 'Prueba de respaldo',
 };
 
 export default es;

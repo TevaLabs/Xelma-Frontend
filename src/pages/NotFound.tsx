@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
+import { useTranslation } from 'react-i18next';
 
 export default function NotFound() {
+  const { t } = useTranslation();
   useDocumentTitle(ROUTE_TITLES.notFound);
   return (
     <main className="xelma-grid-bg flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
@@ -24,28 +26,27 @@ export default function NotFound() {
           </span>
           <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-gray-500">
             <span className="status-dot status-dot-yellow" aria-hidden="true" />
-            Signal lost
+            {t('notFound.signalLost')}
           </span>
         </div>
 
         {/* Badge */}
         <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#BEC7FE]/20 bg-[#2C4BFD]/10 px-4 py-1.5 text-sm font-medium text-cyan-200">
-          Unknown route
+          {t('notFound.unknownRoute')}
         </p>
 
         <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
-          This path doesn&apos;t exist
+          {t('notFound.title')}
         </h1>
 
         <p className="mx-auto mt-4 max-w-sm text-base leading-relaxed text-gray-400">
-          The route you navigated to has no matching endpoint in the prediction terminal. It may
-          have been moved or never existed.
+          {t('notFound.description')}
         </p>
 
         {/* Info banner */}
         <div className="mt-6 w-full rounded-xl border border-[#2C4BFD]/25 bg-[#2C4BFD]/10 px-4 py-3 text-left text-sm text-[#BEC7FE]">
-          <span className="font-semibold text-white">Tip:</span> Head back to the dashboard to
-          browse active rounds and pools.
+          <span className="font-semibold text-white">{t('notFound.tipLabel')}</span>{' '}
+          {t('notFound.tip')}
         </div>
 
         {/* CTAs */}
@@ -54,13 +55,13 @@ export default function NotFound() {
             to="/"
             className="btn-primary rounded-xl px-8 py-3.5 text-sm font-bold text-center"
           >
-            Back to Home
+            {t('notFound.backHome')}
           </Link>
           <Link
             to="/dashboard"
             className="btn-ghost rounded-xl px-8 py-3.5 text-sm font-semibold text-center"
           >
-            Open Terminal
+            {t('notFound.openTerminal')}
           </Link>
         </div>
       </div>
