@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import PredictionControls from './PredictionControls';
 
 describe('PredictionControls', () => {
@@ -144,6 +144,75 @@ describe('PredictionControls', () => {
     expect(upButton).not.toBeDisabled();
     fireEvent.click(upButton);
     expect(onPrediction).toHaveBeenCalledTimes(2);
+  });
+
+  it('sets aria-busy on the direction buttons while a submit is in flight (#1166)', () => {
+    const onPrediction = vi.fn();
+
+    render(
+      <PredictionControls
+        isWalletConnected={true}
+        isRoundActive={true}
+        walletBalance="50.00 XLM"
+        onPrediction={onPrediction}
+      />
+    );
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Stake Amount/i }), {
+      target: { value: '50' },
+    });
+
+    const upButton = screen.getByRole('button', { name: /UP/i });
+    const downButton = screen.getByRole('button', { name: /DOWN/i });
+    expect(upButton).toHaveAttribute('aria-busy', 'false');
+    expect(downButton).toHaveAttribute('aria-busy', 'false');
+
+    fireEvent.click(upButton);
+
+    expect(upButton).toHaveAttribute('aria-busy', 'true');
+    expect(downButton).toHaveAttribute('aria-busy', 'true');
+
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(upButton).toHaveAttribute('aria-busy', 'false');
+  });
+
+  it('re-enables the controls once the parent clears isSubmittingPrediction after an error (#1166)', () => {
+    const onPrediction = vi.fn();
+
+    const { rerender } = render(
+      <PredictionControls
+        isWalletConnected={true}
+        isRoundActive={true}
+        walletBalance="50.00 XLM"
+        onPrediction={onPrediction}
+        isSubmittingPrediction={true}
+      />
+    );
+
+    // While the parent's async submit is in flight, controls are disabled
+    // and marked busy, independent of the component's own click-guard timer.
+    const upButton = screen.getByRole('button', { name: /UP/i });
+    expect(upButton).toBeDisabled();
+    expect(upButton).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent(/Submitting prediction/i);
+
+    // The parent's submit failed; it clears isSubmittingPrediction so the
+    // user can retry instead of being stuck disabled forever.
+    rerender(
+      <PredictionControls
+        isWalletConnected={true}
+        isRoundActive={true}
+        walletBalance="50.00 XLM"
+        onPrediction={onPrediction}
+        isSubmittingPrediction={false}
+      />
+    );
+
+    expect(upButton).toHaveAttribute('aria-busy', 'false');
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Stake Amount/i }), {
+      target: { value: '10' },
+    });
+    expect(upButton).not.toBeDisabled();
   });
 
   it('rejects invalid stake values and displays validation messages', () => {

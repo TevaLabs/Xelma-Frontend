@@ -107,6 +107,22 @@ describe('LearnPage', () => {
         expect(screen.getByText(/No tip today/i)).toBeInTheDocument();
     });
 
+    it('shows the empty tip state instead of crashing when the API returns [] for tip (#1165)', async () => {
+        mockedEducationApi.getGuides.mockResolvedValue(mockGuides);
+        // `getTip` is typed `Tip | null`, but a misbehaving backend can send
+        // an empty array instead of `null`. `[]` is truthy and has no
+        // `.content`, so without normalization it would reach TipCard and
+        // throw rather than falling back to the empty state.
+        mockedEducationApi.getTip.mockResolvedValue([] as unknown as null);
+
+        render(<LearnPage />);
+
+        await waitFor(() => {
+            expect(screen.getByText('How to Predict')).toBeInTheDocument();
+        });
+        expect(screen.getByText(/No tip today/i)).toBeInTheDocument();
+    });
+
     it('sets document.title for the Learn route', () => {
         mockedEducationApi.getGuides.mockReturnValue(new Promise(() => { }));
         mockedEducationApi.getTip.mockReturnValue(new Promise(() => { }));
