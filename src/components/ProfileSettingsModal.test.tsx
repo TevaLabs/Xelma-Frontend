@@ -117,19 +117,60 @@ describe('ProfileSettingsModal accessibility', () => {
     { name: 'vector.svg', type: 'image/svg+xml' },
     { name: 'notes.txt', type: 'text/plain' },
     { name: 'unknown.bin', type: '' },
-  ])('rejects unsupported MIME type ($type) before opening crop modal', async ({ name, type }) => {
+  ])('rejects unsupported MIME type ($type) before reading file or opening crop modal', async ({ name, type }) => {
     const { toast } = await import('sonner');
+    mockStore.profile = { ...mockProfile, avatarUrl: 'https://example.com/current-avatar.png' };
+    const readSpy = vi.spyOn(FileReader.prototype, 'readAsDataURL');
+
+    try {
+      render(<ProfileSettingsModal onClose={vi.fn()} />);
+
+      const fileInput = (await screen.findByLabelText(/UPLOAD & CROP/i)) as HTMLInputElement;
+      const invalidFile = new File(['bad content'], name, { type });
+
+      fireEvent.change(fileInput, { target: { files: [invalidFile] } });
+
+      expect(toast.error).toHaveBeenCalledWith('Invalid file type', {
+        description: 'Please upload a PNG, JPEG, or WebP image.',
+      });
+      expect(readSpy).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog', { name: /crop avatar/i })).not.toBeInTheDocument();
+      expect(screen.getByAltText('Avatar preview')).toHaveAttribute(
+        'src',
+        'https://example.com/current-avatar.png',
+      );
+      expect(fileInput.value).toBe('');
+    } finally {
+      readSpy.mockRestore();
+    }
+  });
+
+  it('opens crop modal when a valid file is selected after a rejected file', async () => {
+    const { toast } = await import('sonner');
+    mockStore.profile = { ...mockProfile, avatarUrl: 'https://example.com/current-avatar.png' };
     render(<ProfileSettingsModal onClose={vi.fn()} />);
 
-    const fileInput = await screen.findByLabelText(/UPLOAD & CROP/i);
-    const invalidFile = new File(['bad content'], name, { type });
+    const fileInput = (await screen.findByLabelText(/UPLOAD & CROP/i)) as HTMLInputElement;
+    const rejectedFile = new File(['gif bytes'], 'animated.gif', { type: 'image/gif' });
+    const validFile = new File(['png bytes'], 'avatar.png', { type: 'image/png' });
 
-    fireEvent.change(fileInput, { target: { files: [invalidFile] } });
+    fireEvent.change(fileInput, { target: { files: [rejectedFile] } });
 
+    expect(toast.error).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith('Invalid file type', {
-      description: 'Please upload a PNG, JPG, or WEBP image.',
+      description: 'Please upload a PNG, JPEG, or WebP image.',
     });
     expect(screen.queryByRole('dialog', { name: /crop avatar/i })).not.toBeInTheDocument();
+    expect(screen.getByAltText('Avatar preview')).toHaveAttribute(
+      'src',
+      'https://example.com/current-avatar.png',
+    );
+    expect(fileInput.value).toBe('');
+
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+
+    expect(await screen.findByRole('dialog', { name: /crop avatar/i })).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledTimes(1);
   });
 
   it.each([
