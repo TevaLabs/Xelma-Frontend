@@ -1,4 +1,10 @@
 const en = {
+  offlineBanner: {
+    title: 'Connection lost',
+    description: 'Live updates are paused. Reconnect to resume your session.',
+    reconnect: 'Reconnect',
+    dismiss: 'Dismiss connection alert',
+  },
   navbar: {
     nav: {
       terminal: 'Terminal',

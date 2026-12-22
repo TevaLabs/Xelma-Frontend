@@ -1,4 +1,10 @@
 const es = {
+  offlineBanner: {
+    title: 'Conexión perdida',
+    description: 'Las actualizaciones en vivo están pausadas. Reconecta para reanudar tu sesión.',
+    reconnect: 'Reconectar',
+    dismiss: 'Descartar alerta de conexión',
+  },
   navbar: {
     nav: {
       terminal: 'Terminal',
