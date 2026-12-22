@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import Landing from './Landing';
 import '../i18n';
 import i18n from '../i18n';
+import { DEFAULT_DOCUMENT_TITLE } from '../hooks/useDocumentTitle';
 
 vi.mock('../components/HowItWorks', () => ({
   default: () => <div data-testid="how-it-works-mock">How It Works Mock</div>
@@ -108,5 +109,15 @@ describe('Landing Page', () => {
     
     // Check if the #how-it-works anchor exists
     expect(container.querySelector('#how-it-works')).toBeInTheDocument();
+  });
+
+  it('keeps the default brand document.title', () => {
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>
+    );
+
+    expect(document.title).toBe(DEFAULT_DOCUMENT_TITLE);
   });
 });

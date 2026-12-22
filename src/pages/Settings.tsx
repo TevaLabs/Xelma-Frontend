@@ -26,6 +26,7 @@ import NetworkBadge from '../components/NetworkBadge';
 import DevSettingsDrawer from '../components/DevSettingsDrawer';
 import { SHOW_DEV_SETTINGS } from '../lib/stellarConfig';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -125,6 +126,7 @@ const MOTION_OPTIONS: ReadonlyArray<{
 ];
 
 export default function Settings() {
+  useDocumentTitle(ROUTE_TITLES.settings);
   const showNetworkBadge = useSettingsStore((s) => s.showNetworkBadge);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
   const streamerMode = useSettingsStore((s) => s.streamerMode);

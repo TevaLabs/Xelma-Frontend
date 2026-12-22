@@ -28,4 +28,57 @@ describe('AvatarCropModal', () => {
     fireEvent.change(zoomInput, { target: { value: '2' } });
     expect(screen.getByText('200%')).toBeInTheDocument();
   });
+
+  describe('pointer and touch drag support', () => {
+    it('supports pointer down event to start dragging', () => {
+      render(<AvatarCropModal imageSrc={dummySrc} onCropComplete={vi.fn()} onClose={vi.fn()} />);
+
+      const cropArea = screen.getByRole('dialog').querySelector('.cursor-grab');
+      expect(cropArea).toBeInTheDocument();
+
+      if (cropArea) {
+        fireEvent.pointerDown(cropArea, { clientX: 100, clientY: 100, pointerId: 1 });
+        expect(cropArea).toHaveClass('touch-none');
+      }
+    });
+
+    it('supports pointer move event for dragging', () => {
+      render(<AvatarCropModal imageSrc={dummySrc} onCropComplete={vi.fn()} onClose={vi.fn()} />);
+
+      const cropArea = screen.getByRole('dialog').querySelector('.cursor-grab');
+      expect(cropArea).toBeInTheDocument();
+
+      if (cropArea) {
+        fireEvent.pointerDown(cropArea, { clientX: 100, clientY: 100, pointerId: 1 });
+        fireEvent.pointerMove(cropArea, { clientX: 150, clientY: 150, pointerId: 1 });
+        fireEvent.pointerUp(cropArea, { pointerId: 1 });
+      }
+    });
+
+    it('supports pointer cancel event', () => {
+      render(<AvatarCropModal imageSrc={dummySrc} onCropComplete={vi.fn()} onClose={vi.fn()} />);
+
+      const cropArea = screen.getByRole('dialog').querySelector('.cursor-grab');
+      expect(cropArea).toBeInTheDocument();
+
+      if (cropArea) {
+        fireEvent.pointerDown(cropArea, { clientX: 100, clientY: 100, pointerId: 1 });
+        fireEvent.pointerCancel(cropArea, { pointerId: 1 });
+      }
+    });
+
+    it('applies touch-none class to prevent default touch scrolling', () => {
+      render(<AvatarCropModal imageSrc={dummySrc} onCropComplete={vi.fn()} onClose={vi.fn()} />);
+
+      const cropArea = screen.getByRole('dialog').querySelector('.cursor-grab');
+      expect(cropArea).toHaveClass('touch-none');
+    });
+
+    it('removes pointer-events-none from canvas to enable interaction', () => {
+      render(<AvatarCropModal imageSrc={dummySrc} onCropComplete={vi.fn()} onClose={vi.fn()} />);
+
+      const canvas = screen.getByRole('dialog').querySelector('canvas');
+      expect(canvas).not.toHaveClass('pointer-events-none');
+    });
+  });
 });

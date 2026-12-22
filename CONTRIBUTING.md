@@ -42,6 +42,12 @@ All routed pages are composed under the dark terminal shell in `src/App.tsx`: `<
 
 **Canonical shared UI:** Import `PanelHeader` only from `src/components/ui/PanelHeader.tsx`. Do not recreate a root-level `src/components/PanelHeader.tsx` — the duplicate was removed to prevent API drift.
 
+Likewise, `ContributorTaskPlaceholder`'s canonical implementation lives at
+`src/components/ContributorTaskPlaceholder.tsx` (supports `title`, `issueHint`,
+`className`, and `children`). `src/components/education/ContributorTaskPlaceholder.tsx`
+is a re-export of the same component — import either path, but do not add a
+second, divergent implementation under `education/`.
+
 ## ContributorTaskPlaceholder rebuild workflow
 
 Several UI surfaces are intentionally left as contributor rebuild tasks for the

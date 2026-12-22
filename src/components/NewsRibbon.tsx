@@ -21,11 +21,30 @@ const DEFAULT_NEWS: NewsItem[] = [
   { id: '6', text: 'New Stellar anchor network expands access to 15 African markets' },
 ];
 
+const NEWS_RIBBON_DISMISSAL_KEY = 'xelma-news-ribbon-dismissed';
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function wasDismissedToday() {
+  try {
+    return window.localStorage.getItem(NEWS_RIBBON_DISMISSAL_KEY) === todayKey();
+  } catch {
+    return false;
+  }
+}
+
 export function NewsRibbon({ newsItems = DEFAULT_NEWS, onClose }: NewsRibbonProps) {
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(wasDismissedToday);
 
   const handleDismiss = useCallback(() => {
     setDismissed(true);
+    try {
+      window.localStorage.setItem(NEWS_RIBBON_DISMISSAL_KEY, todayKey());
+    } catch {
+      // The ribbon remains dismissible when storage is unavailable.
+    }
     onClose?.();
   }, [onClose]);
 

@@ -20,6 +20,7 @@ import { Eye, Radio, Rows3 } from "lucide-react";
 import { ChatSidebar } from "../components/ChatSidebar";
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
+import { useDocumentTitle, ROUTE_TITLES } from "../hooks/useDocumentTitle";
 import { useRoundStore } from "../store/useRoundStore";
 import type { Round, UserPrediction, UserStats } from "../lib/api-client";
 import { educationApi, statsApi, predictionsApi } from "../lib/api-client";
@@ -209,6 +210,7 @@ const DailyTip = () => {
 
 
 const Dashboard = () => {
+  useDocumentTitle(ROUTE_TITLES.dashboard);
   const { t } = useTranslation();
   const isRoundActive = useRoundStore((state) => state.isRoundActive);
   const isLoading = useRoundStore((state) => state.isLoading);
@@ -283,7 +285,7 @@ const Dashboard = () => {
   const selectedAsset = (searchParams.get("asset") as Asset) || "XLM";
   const normalizedAsset = ASSETS.includes(selectedAsset) ? selectedAsset : "XLM";
 
-  // Round deep-link: read ?round=<id>, find matching mock round, highlight it
+  // Round deep-link: read ?round=<id>, validate it exists
   const deepLinkedRoundId = useMemo(() => {
     const raw = searchParams.get("round");
     if (raw === null) return null;
@@ -292,17 +294,22 @@ const Dashboard = () => {
     return id;
   }, [searchParams]);
 
-  // Show toast for unknown round ids (non-numeric or out of range)
+  // Show toast for unknown round ids
   useEffect(() => {
     const raw = searchParams.get("round");
     if (raw === null) return;
     const id = Number(raw);
-    if (Number.isFinite(id) && id >= 1 && mockRounds.some((r) => r.id === id)) return;
-    // Raw string exists but doesn't match any round
-    toast.error(`Round "${raw}" not found — showing all rounds`, {
-      id: "round-deeplink-unknown",
-    });
-  }, [searchParams]);
+    
+    const foundInMock = Number.isFinite(id) && id >= 1 && mockRounds.some((r) => r.id === id);
+    const foundInStore = activeRound && 
+      (String(activeRound.id) === String(id) || Number(activeRound.id) === id);
+    
+    if (!foundInMock && !foundInStore) {
+      toast.error(`Round "${raw}" not found — showing all rounds`, {
+        id: "round-deeplink-unknown",
+      });
+    }
+  }, [searchParams, activeRound]);
 
   // Filter mock rounds by the selected asset
   const filteredRounds = useMemo(

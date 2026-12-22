@@ -5,11 +5,22 @@ import './index.css'
 import './i18n'
 import App from './App.tsx'
 import { BrowserRouter } from 'react-router-dom'
+import { toast } from 'sonner'
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   import('virtual:pwa-register').then(({ registerSW }) => {
-    registerSW({
+    const updateSW = registerSW({
       immediate: true,
+      onNeedRefresh() {
+        toast('A new version of Xelma is available.', {
+          id: 'pwa-update',
+          duration: Infinity,
+          action: {
+            label: 'Reload',
+            onClick: () => void updateSW(true),
+          },
+        });
+      },
       onRegistered(registration: ServiceWorkerRegistration) {
         if (registration) {
           registration.update();
