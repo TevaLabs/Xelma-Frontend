@@ -196,6 +196,7 @@ export default function LiveGameStatsPanel() {
           role="status"
           aria-label={`Live feed ${FEED_LABELS[feedHealth]}`}
           data-testid="live-stats-connection-badge"
+          data-feed-health={feedHealth}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${DOT_STYLES[feedHealth]}`} aria-hidden />
           {FEED_LABELS[feedHealth]}

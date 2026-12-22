@@ -63,7 +63,7 @@ export const StatusChip = ({
         />
       )}
       <span className="text-[11px] font-semibold uppercase tracking-wide opacity-70">
-        {label}
+        {label.toUpperCase()}
       </span>
       {value && (
         <span className="font-semibold">{value}</span>

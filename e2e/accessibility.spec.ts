@@ -41,4 +41,10 @@ test.describe('E2E accessibility scan', () => {
       expect(seriousViolations).toEqual([]);
     });
   }
+
+  test('skip link is localized target and present', async ({ page }) => {
+    await page.goto('/');
+    const skipLink = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skipLink).toHaveAttribute('href', '#main-content');
+  });
 });
