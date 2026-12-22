@@ -257,3 +257,9 @@ Start with the repository issue tracker:
 - [Open Stellar Wave rebuild issues](https://github.com/TevaLabs/Xelma-Frontend/issues?q=is%3Aissue+is%3Aopen+label%3A%22Stellar+Wave%22)
 
 If an issue is stale or underspecified, comment with your proposed approach before investing in a large change.
+
+## Console usage
+
+ESLint enforces \
+o-console\ (warn, allowing \console.warn\ and \console.error\). Avoid \console.log\/\debug\/\info\ in production code; remove debug logging or annotate intentional exceptions.
+
