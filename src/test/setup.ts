@@ -14,7 +14,7 @@ Element.prototype.scrollIntoView = vi.fn();
 // Required by lightweight-charts / fancy-canvas in jsdom
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
+  value: vi.fn().mockImplementation((query: string): MediaQueryList => ({
     matches: false,
     media: query,
     onchange: null,
@@ -22,7 +22,7 @@ Object.defineProperty(window, 'matchMedia', {
     removeListener: vi.fn(),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
+    dispatchEvent: vi.fn(() => true),
   })),
 });
 
@@ -108,7 +108,7 @@ class MockEventSource {
   }
 
   // Helper method for tests to simulate events
-  simulateMessage(type: string, data: any): void {
+  simulateMessage(type: string, data: unknown): void {
     const event = new MessageEvent('message', { data: JSON.stringify(data) });
     
     // Call specific event listeners
@@ -147,15 +147,15 @@ MockEventSourceConstructor.OPEN = 1;
 MockEventSourceConstructor.CLOSED = 2;
 
 // Replace global EventSource with our mock
-global.EventSource = vi.fn(MockEventSourceConstructor) as any;
+global.EventSource = vi.fn(MockEventSourceConstructor) as unknown as typeof EventSource;
 
 // Helper to get the latest EventSource instance for tests
-(global as any).getLatestEventSourceInstance = () => {
+(globalThis as unknown as { getLatestEventSourceInstance: () => MockEventSource }).getLatestEventSourceInstance = () => {
   return EventSourceInstances[EventSourceInstances.length - 1];
 };
 
 // Helper to clear instances between tests
-(global as any).clearEventSourceInstances = () => {
+(globalThis as unknown as { clearEventSourceInstances: () => void }).clearEventSourceInstances = () => {
   EventSourceInstances.length = 0;
 };
 
@@ -191,7 +191,7 @@ Object.defineProperty(window, 'matchMedia', {
     removeListener: vi.fn(),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
+    dispatchEvent: vi.fn(() => true),
   })),
 });
 
@@ -201,12 +201,12 @@ class ResizeObserverMock {
   unobserve = vi.fn();
   disconnect = vi.fn();
 }
-global.ResizeObserver = ResizeObserverMock as any;
+global.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   localStorageMock.clear();
   // Clear EventSource instances between tests
-  (global as any).clearEventSourceInstances?.();
+  (globalThis as unknown as { clearEventSourceInstances?: () => void }).clearEventSourceInstances?.();
 });
