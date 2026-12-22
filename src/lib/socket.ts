@@ -134,33 +134,65 @@ socket.on('reconnect_failed', () => {
   });
 });
 
+type ServerEventName = keyof ServerToClientEvents & string;
+type ClientEventName = keyof ClientToServerEvents & string;
+type LeaveEventName = Extract<ClientEventName, `leave:${string}`>;
+type LeaveChannelInput = LeaveEventName extends `leave:${infer Name}`
+  ? Name | `join:${Name}`
+  : never;
+
+const LEAVE_EVENTS = {
+  chat: 'leave:chat',
+  'join:chat': 'leave:chat',
+} as const satisfies Record<LeaveChannelInput, LeaveEventName>;
+
+/**
+ * Adapts a `ServerToClientEvents[K]` listener to socket.io-client's
+ * `ReservedOrUserListener` parameter type. TypeScript cannot resolve the
+ * library's conditional `ReservedOrUserListener` type for an uninstantiated
+ * generic key `K`, so this single internal boundary bridges `socket.on`/`off`.
+ */
+function toSocketListener<K extends ServerEventName>(
+  listener: ServerToClientEvents[K]
+): Parameters<typeof socket.on<K>>[1] {
+  return listener as Parameters<typeof socket.on<K>>[1];
+}
+
 // Subscription tracking to prevent duplicates
 class SubscriptionManager {
-  private subscriptions = new Map<string, Set<Function>>();
+  private subscriptions = new Map<
+    ServerEventName,
+    Map<ServerToClientEvents[ServerEventName], () => void>
+  >();
 
-  addSubscription<K extends keyof ServerToClientEvents>(
+  addSubscription<K extends ServerEventName>(
     event: K,
     callback: ServerToClientEvents[K]
   ): () => void {
-    if (!this.subscriptions.has(event)) {
-      this.subscriptions.set(event, new Set());
+    let eventSubscriptions = this.subscriptions.get(event);
+    if (!eventSubscriptions) {
+      eventSubscriptions = new Map();
+      this.subscriptions.set(event, eventSubscriptions);
     }
-    
-    const eventSubscriptions = this.subscriptions.get(event)!;
-    
+
     // Prevent duplicate subscriptions
     if (eventSubscriptions.has(callback)) {
       return () => {}; // Return no-op if already subscribed
     }
-    
-    eventSubscriptions.add(callback);
-    socket.on(event, callback as any);
-    
+
+    const listener = toSocketListener(callback);
+    const detach = () => {
+      socket.off(event, listener);
+    };
+
+    eventSubscriptions.set(callback, detach);
+    socket.on(event, listener);
+
     return () => {
       eventSubscriptions.delete(callback);
-      socket.off(event, callback as any);
-      
-      // Clean up empty sets
+      detach();
+
+      // Clean up empty maps
       if (eventSubscriptions.size === 0) {
         this.subscriptions.delete(event);
       }
@@ -171,18 +203,18 @@ class SubscriptionManager {
     return this.subscriptions.size > 0;
   }
 
-  getSubscriptionCount(event?: string): number {
+  getSubscriptionCount<K extends ServerEventName>(event?: K): number {
     if (event) {
       return this.subscriptions.get(event)?.size || 0;
     }
     return Array.from(this.subscriptions.values())
-      .reduce((total, set) => total + set.size, 0);
+      .reduce((total, callbacks) => total + callbacks.size, 0);
   }
 
   clear() {
-    for (const [event, callbacks] of this.subscriptions) {
-      for (const callback of callbacks) {
-        socket.off(event as any, callback as any);
+    for (const callbacks of this.subscriptions.values()) {
+      for (const detach of callbacks.values()) {
+        detach();
       }
     }
     this.subscriptions.clear();
@@ -224,27 +256,27 @@ export const socketService = {
   },
 
   // Enhanced event handlers with duplicate prevention
-  onPriceUpdate(callback: (data: PriceUpdatePayload | PriceUpdatePayload[]) => void) {
+  onPriceUpdate(callback: ServerToClientEvents['price:update']) {
     return subscriptionManager.addSubscription("price:update", callback);
   },
 
-  onChatMessage(callback: (data: ChatMessagePayload) => void) {
+  onChatMessage(callback: ServerToClientEvents['chat:message']) {
     return subscriptionManager.addSubscription("chat:message", callback);
   },
 
-  onRoundStarted(callback: (data: RoundStartedPayload) => void) {
+  onRoundStarted(callback: ServerToClientEvents['round:started']) {
     return subscriptionManager.addSubscription("round:started", callback);
   },
 
-  onRoundResolved(callback: (data: RoundResolvedPayload) => void) {
+  onRoundResolved(callback: ServerToClientEvents['round:resolved']) {
     return subscriptionManager.addSubscription("round:resolved", callback);
   },
 
-  onNotification(callback: (data: NotificationEventPayload) => void) {
+  onNotification(callback: ServerToClientEvents['notification']) {
     return subscriptionManager.addSubscription("notification", callback);
   },
 
-  onLiveGameStats(callback: (data: LiveStatsPayload) => void) {
+  onLiveGameStats(callback: ServerToClientEvents['game:stats']) {
     const unsubscribers = [
       subscriptionManager.addSubscription("game:stats", callback),
       subscriptionManager.addSubscription("game:stats:update", callback),
@@ -255,7 +287,7 @@ export const socketService = {
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   },
 
-  onPredictionCreated(callback: (data: PredictionCreatedPayload) => void) {
+  onPredictionCreated(callback: ServerToClientEvents['prediction:created']) {
     const unsubscribers = [
       subscriptionManager.addSubscription("prediction:created", callback),
       subscriptionManager.addSubscription("prediction:submitted", callback),
@@ -265,7 +297,7 @@ export const socketService = {
   },
 
   // Emits with connection check
-  joinRound(roundId: string) {
+  joinRound(...[roundId]: Parameters<ClientToServerEvents['join:round']>) {
     if (!socket.connected) {
       console.warn('Socket not connected, cannot join round');
       return;
@@ -273,7 +305,7 @@ export const socketService = {
     socket.emit("join:round", roundId);
   },
 
-  joinChat(channelId: string) {
+  joinChat(...[channelId]: Parameters<ClientToServerEvents['join:chat']>) {
     if (!socket.connected) {
       console.warn('Socket not connected, cannot join chat');
       return;
@@ -281,7 +313,7 @@ export const socketService = {
     socket.emit("join:chat", channelId);
   },
 
-  leaveChat(channelId: string) {
+  leaveChat(...[channelId]: Parameters<ClientToServerEvents['leave:chat']>) {
     if (!socket.connected) {
       console.warn('Socket not connected, cannot leave chat');
       return;
@@ -289,7 +321,7 @@ export const socketService = {
     socket.emit("leave:chat", channelId);
   },
 
-  sendChat(payload: ChatSendPayload) {
+  sendChat(...[payload]: Parameters<ClientToServerEvents['chat:send']>) {
     if (!socket.connected) {
       console.warn('Socket not connected, cannot send chat message');
       return;
@@ -297,7 +329,7 @@ export const socketService = {
     socket.emit("chat:send", payload);
   },
 
-  joinNotifications(userId: string) {
+  joinNotifications(...[userId]: Parameters<ClientToServerEvents['join:notifications']>) {
     if (!socket.connected) {
       console.warn('Socket not connected, cannot join notifications');
       return;
@@ -306,7 +338,7 @@ export const socketService = {
   },
 
   // Utility methods
-  getSubscriptionCount(event?: string): number {
+  getSubscriptionCount<K extends ServerEventName>(event?: K): number {
     return subscriptionManager.getSubscriptionCount(event);
   },
 
@@ -315,26 +347,29 @@ export const socketService = {
   },
 };
 
-type SocketEventCallback = (payload: unknown) => void;
-
 // Backward-compatible API used by NotificationsBell/tests.
 export const appSocket = {
-  joinChannel(channel: string, payload?: unknown) {
+  joinChannel<K extends ClientEventName>(
+    channel: K,
+    ...args: Parameters<ClientToServerEvents[K]>
+  ) {
     socketService.connect();
-    socket.emit(channel as any, payload);
+    socket.emit(channel, ...args);
   },
-  leaveChannel(channel: string, payload?: unknown) {
-    const leaveEvent = channel.startsWith("join:")
-      ? channel.replace("join:", "leave:")
-      : `leave:${channel}`;
-    socket.emit(leaveEvent as any, payload);
+  leaveChannel<C extends LeaveChannelInput>(
+    channel: C,
+    ...args: Parameters<ClientToServerEvents[(typeof LEAVE_EVENTS)[C]]>
+  ) {
+    const leaveEvent = LEAVE_EVENTS[channel];
+    socket.emit(leaveEvent, ...args);
   },
-  on(_channel: string, event: string, callback: SocketEventCallback) {
+  on<K extends ServerEventName>(
+    _channel: string,
+    event: K,
+    callback: ServerToClientEvents[K]
+  ): () => void {
     // Use the enhanced subscription manager for backward compatibility
-    if (event === "notification") {
-      return socketService.onNotification(callback as any);
-    }
-    return subscriptionManager.addSubscription(event as any, callback as any);
+    return subscriptionManager.addSubscription(event, callback);
   },
 };
 

@@ -11,5 +11,10 @@ export default defineConfig({
         // Keep file execution isolated and deterministic in the CI suite.
         fileParallelism: false,
         exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/cypress/**', '**/.{idea,git,cache,output,temp}/**'],
+        typecheck: {
+            enabled: true,
+            tsconfig: './tsconfig.test-types.json',
+            include: ['src/lib/__tests__/socket.test-d.ts'],
+        },
     },
 });
