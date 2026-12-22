@@ -377,6 +377,15 @@ block PRs that introduce serious a11y regressions.
 in jsdom (no actual rendering engine). Visual contrast should be verified manually
 or via Playwright browser-based tests.
 
+### Demoing socket-driven HUD panels without a backend
+
+`LiveGameStatsPanel`, `PriceChart`, and `ChatSidebar` subscribe to `socketService`
+directly rather than taking live data as props. See "Method 5: Driving
+Socket-Powered HUD Panels with `msw-socket-fixtures`" in
+[`docs/freighter-less-fixtures.md`](./docs/freighter-less-fixtures.md) for a
+copy-pasteable recipe that mocks `../lib/socket` and feeds payloads from
+`src/test/msw-socket-fixtures.ts` directly to these components.
+
 ---
 
 ## React Compiler / ESLint notes

@@ -255,6 +255,19 @@ const en = {
       tooLong: 'Message too long (max {{max}} characters)',
       sendFailed: 'Message could not be sent. Check your connection and try again.',
     },
+  predictionHelp: {
+    ariaLabel: 'Help: Legend and Precision rules',
+    ariaClose: 'Close prediction help',
+    title: 'Prediction Rules',
+    upDownLabel: 'UP/DOWN',
+    upDownDescription:
+      'Predict whether the asset price will go UP or DOWN by the end of the round.',
+    precisionLabel: 'Precision',
+    precisionDescription:
+      'Precision specifies the exact target price value with up to 4 decimal places.',
+    legendLabel: 'Legend',
+    legendDescription:
+      'Legend is an optional high-reward mode where you predict the exact target price for a bonus.',
   },
   testFallback: 'Fallback test',
 };
