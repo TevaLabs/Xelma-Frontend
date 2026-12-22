@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import Footer from '../Footer';
+import Footer from './Footer';
 
 function renderFooter(props: React.ComponentProps<typeof Footer> = {}) {
   return render(
@@ -20,36 +20,56 @@ describe('Footer', () => {
     expect(footer.tagName).toBe('FOOTER');
   });
 
-  it('exposes GitHub, learn, leaderboard, and docs links', () => {
+  it('renders internal links with the correct href', () => {
     renderFooter();
 
-    const githubLink = screen.getByRole('link', { name: /github/i });
-    expect(githubLink).toHaveAttribute(
-      'href',
-      'https://github.com/TevaLabs/Xelma-Frontend'
-    );
-    expect(githubLink).toHaveAttribute('target', '_blank');
-    expect(githubLink).toHaveAttribute('rel', expect.stringContaining('noreferrer'));
-
-    const learnLink = screen.getByRole('link', { name: /learn & docs/i });
-    expect(learnLink).toHaveAttribute('href', '/learn');
-
-    const leaderboardLink = screen.getByRole('link', { name: /leaderboard/i });
-    expect(leaderboardLink).toHaveAttribute('href', '/leaderboard');
-
-    const docsLink = screen.getByRole('link', { name: /documentation/i });
-    expect(docsLink).toHaveAttribute('href', expect.stringContaining('README.md'));
-    expect(docsLink).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: /xelma home/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /learn & docs/i })).toHaveAttribute('href', '/learn');
+    expect(screen.getByRole('link', { name: /leaderboard/i })).toHaveAttribute('href', '/leaderboard');
   });
 
-  it('shows the Stellar Testnet badge by default', () => {
+  it('renders external links with target blank and safe rel attributes', () => {
     renderFooter();
-    expect(screen.getByText(/stellar testnet/i)).toBeInTheDocument();
+
+    const externalLinks = [
+      {
+        name: /github/i,
+        href: 'https://github.com/TevaLabs/Xelma-Frontend',
+      },
+      {
+        name: /documentation/i,
+        href: 'https://github.com/TevaLabs/Xelma-Frontend/blob/main/README.md',
+      },
+      {
+        name: /powered by stellar/i,
+        href: 'https://www.stellar.org/',
+      },
+      {
+        name: /view license/i,
+        href: 'https://github.com/TevaLabs/Xelma-Frontend/blob/main/LICENSE',
+      },
+    ];
+
+    for (const { name, href } of externalLinks) {
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('target', '_blank');
+      const rel = link.getAttribute('rel') ?? '';
+      expect(rel.split(/\s+/)).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
+    }
   });
 
-  it('falls back to Stellar Mainnet when overridden', () => {
+  it('shows the Stellar Testnet pill by default', () => {
+    renderFooter();
+    expect(screen.getByText('Stellar Testnet')).toBeInTheDocument();
+    expect(screen.getByText(/sandbox network/i)).toBeInTheDocument();
+  });
+
+  it('shows the Stellar Mainnet pill when configured for PUBLIC', () => {
     renderFooter({ network: 'PUBLIC' });
-    expect(screen.getByText(/stellar mainnet/i)).toBeInTheDocument();
+    expect(screen.getByText('Stellar Mainnet')).toBeInTheDocument();
+    expect(screen.queryByText('Stellar Testnet')).not.toBeInTheDocument();
+    expect(screen.getByText(/public stellar network/i)).toBeInTheDocument();
   });
 
   it('groups related links inside a labeled nav region', () => {
@@ -58,6 +78,7 @@ describe('Footer', () => {
     const { getByRole } = within(region);
     expect(getByRole('link', { name: /learn & docs/i })).toBeInTheDocument();
     expect(getByRole('link', { name: /github/i })).toBeInTheDocument();
+    expect(getByRole('link', { name: /documentation/i })).toBeInTheDocument();
   });
 
   it('is keyboard accessible — every link renders a visible focus ring', () => {
