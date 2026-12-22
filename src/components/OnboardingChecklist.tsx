@@ -77,7 +77,7 @@ export default function OnboardingChecklist() {
     completeOnboardingStep(progressKey, 'install');
     if (!isWatchOnly) completeOnboardingStep(progressKey, 'connect');
     const amount = balance ? Number.parseFloat(balance.replace(/[^\d.-]/g, '')) : 0;
-    if (!isWatchOnly && Number.isFinite(amount) && amount > 0) completeOnboardingStep(progressKey, 'fund');
+    if (!isWatchOnly && network?.toLowerCase().includes('test') && Number.isFinite(amount) && amount > 0) completeOnboardingStep(progressKey, 'fund');
   }, [progressKey, status, isWatchOnly, balance]);
 
   if (!visible) return null;
