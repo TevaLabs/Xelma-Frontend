@@ -869,6 +869,18 @@ const Dashboard = () => {
         onPending={(prediction) => setOptimisticPrediction(prediction)}
         onPredictionError={() => setOptimisticPrediction(prev => prev ? { ...prev, status: 'FAILED' } : null)}
         onSuccess={(txHash: string) => {
+          const onboardingWallet = useWalletStore.getState();
+          if (onboardingWallet.publicKey && onboardingWallet.network && !onboardingWallet.isWatchOnly) {
+            const progressKey = "xelma_onboarding_progress:v1:" + onboardingWallet.network.toLowerCase() + ":" + onboardingWallet.publicKey.toLowerCase();
+            try {
+              const stored = localStorage.getItem(progressKey);
+              const parsed = stored ? JSON.parse(stored) as { version?: number; completed?: Record<string, boolean> } : {};
+              localStorage.setItem(progressKey, JSON.stringify({ version: 1, completed: { ...(parsed.version === 1 ? parsed.completed : {}), predict: true } }));
+              window.dispatchEvent(new Event("xelma:onboarding-progress"));
+            } catch {
+              // Prediction success must not depend on browser storage availability.
+            }
+          }
           console.log("Prediction confirmed on-chain. TxHash:", txHash);
 setOptimisticPrediction(null);
           if (currentPriceRef.current !== null) {
