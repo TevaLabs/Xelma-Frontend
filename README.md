@@ -300,6 +300,12 @@ social/notification consolidation is tracked in issue
 
 ---
 
+## PWA updates
+
+The service worker uses `autoUpdate` and surfaces a Sonner prompt when a waiting worker
+needs to take control. Selecting **Reload** activates the new worker and reloads the page;
+dismissing the prompt leaves the current session running until the next update check.
+
 ## Localization
 
 This project uses `react-i18next` for lightweight frontend internationalization.

@@ -87,5 +87,20 @@
       ]
     }
   ],
-  "screenshots": []
+  "screenshots": [
+    {
+      "src": "/social-preview.png",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Xelma prediction terminal"
+    },
+    {
+      "src": "/branding/concept-a/xelma-logo-concept-a-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Xelma mobile app"
+    }
+  ]
 }
