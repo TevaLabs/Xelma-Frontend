@@ -3,12 +3,14 @@ import { initReactI18next } from 'react-i18next';
 import en from './locales/en';
 import es from './locales/es';
 import { SETTINGS_STORAGE_KEY, useSettingsStore } from './store/useSettingsStore';
+import fr from './locales/fr';
 
 export const defaultLanguage = 'en';
 
 export const availableLanguages = [
   { code: 'en', label: 'English' },
   { code: 'es', label: 'Español' },
+  { code: 'fr', label: 'Français' },
 ];
 
 const resources = {
@@ -17,6 +19,9 @@ const resources = {
   },
   es: {
     translation: es,
+  },
+  fr: {
+    translation: fr,
   },
 };
 

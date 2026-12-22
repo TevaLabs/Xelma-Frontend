@@ -83,6 +83,24 @@ describe('useSettingsStore', () => {
       expect(JSON.parse(raw as string).state.compactMode).toBe(true);
     });
 
+    it('rehydrates compact mode from localStorage on a simulated reload, without crashing', async () => {
+      // Simulate a previous session that saved compactMode: true, written
+      // directly to localStorage rather than via the live store's own
+      // setCompactMode — going through the store would immediately
+      // re-persist the in-memory defaults set by the outer beforeEach,
+      // masking the very thing this test needs to exercise: a fresh page
+      // load picking up whatever an earlier session already saved.
+      localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify({ state: { ...DEFAULT_SETTINGS, compactMode: true }, version: 1 }),
+      );
+      expect(useSettingsStore.getState().compactMode).toBe(false);
+
+      await useSettingsStore.persist.rehydrate();
+
+      expect(useSettingsStore.getState().compactMode).toBe(true);
+    });
+
     it('only accepts the three documented motion-preference values', () => {
       const set = useSettingsStore.getState().setMotionPreference;
       for (const value of ['system', 'reduce', 'no-preference'] as const) {

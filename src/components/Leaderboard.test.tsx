@@ -198,11 +198,13 @@ describe('Leaderboard data states', () => {
     useVirtualizerMock.mockReset();
   });
 
-  it('shows the loading state while the leaderboard request is pending', async () => {
+  it('shows a layout-matching skeleton with a busy a11y state while the leaderboard request is pending', async () => {
     mockPendingLeaderboard();
     renderLeaderboard();
 
-    expect(screen.getByRole('status')).toBeInTheDocument();
+    const status = screen.getByRole('status');
+    expect(status).toBeInTheDocument();
+    expect(status).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByText('Loading leaderboard...')).toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(leaderboardApi.getLeaderboard).toHaveBeenCalledTimes(1);
@@ -210,6 +212,22 @@ describe('Leaderboard data states', () => {
     await act(async () => {
       resolveLeaderboard?.([]);
     });
+  });
+
+  it('replaces the skeleton with real data once the request resolves, with no leftover loading UI', async () => {
+    mockVirtualizerWithAllRows();
+    mockPendingLeaderboard();
+    renderLeaderboard();
+
+    expect(screen.getByRole('status')).toBeInTheDocument();
+
+    await act(async () => {
+      resolveLeaderboard?.(LEADERBOARD_FIXTURE);
+    });
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading leaderboard...')).not.toBeInTheDocument();
   });
 
   it('renders the podium and ranked list once the API resolves', async () => {

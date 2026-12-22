@@ -59,6 +59,16 @@ const en = {
   footer: {
     description: 'Collective market intelligence on Stellar',
   },
+  notFound: {
+    signalLost: 'Signal lost',
+    unknownRoute: 'Unknown route',
+    title: "This path doesn't exist",
+    description: 'The route you navigated to has no matching endpoint in the prediction terminal. It may have been moved or never existed.',
+    tipLabel: 'Tip:',
+    tip: 'Head back to the dashboard to browse active rounds and pools.',
+    backHome: 'Back to Home',
+    openTerminal: 'Open Terminal',
+  },
   dashboard: {
     refresh: 'Refresh',
     walletPrompt: {
@@ -116,6 +126,20 @@ const en = {
       'Two competitive modes are planned, each rewarding different prediction strategies.',
     joinCTA: 'Join Tournament',
     ctaDisabledHint: 'Tournament mode launches after mainnet. Connect your wallet to be notified.',
+  },
+  predictionHelp: {
+    ariaLabel: 'Help: Legend and Precision rules',
+    ariaClose: 'Close prediction help',
+    title: 'Prediction Rules',
+    upDownLabel: 'UP/DOWN',
+    upDownDescription:
+      'Predict whether the asset price will go UP or DOWN by the end of the round.',
+    precisionLabel: 'Precision',
+    precisionDescription:
+      'Precision specifies the exact target price value with up to 4 decimal places.',
+    legendLabel: 'Legend',
+    legendDescription:
+      'Legend is an optional high-reward mode where you predict the exact target price for a bonus.',
   },
   testFallback: 'Fallback test',
 };
