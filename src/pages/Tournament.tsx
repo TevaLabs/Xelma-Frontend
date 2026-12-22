@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Trophy,
   TrendingUp,
@@ -6,11 +7,12 @@ import {
   Users,
   Shield,
   Zap,
-  Target,
   ChevronRight,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
+import { submitWaitlist, isValidEmail } from '../lib/waitlistApi';
 
 /**
  * Tournament landing page shell (issue #127).
@@ -206,25 +208,84 @@ function RoadmapTimeline() {
   );
 }
 
-function SchedulePlaceholder() {
+function WaitlistCapture() {
+  const { t } = useTranslation();
+  const [email, setEmail] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const emailError = touched && !isValidEmail(email) ? t('tournament.waitlist.invalidEmail') : null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (!isValidEmail(email)) return;
+    setSubmitting(true);
+    try {
+      await submitWaitlist({ email: email.trim(), source: 'tournament' });
+      setSubmitted(true);
+      toast.success(t('tournament.waitlist.successMessage'));
+    } catch {
+      toast.error(t('tournament.waitlist.errorMessage'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <section className="px-4 py-12 sm:px-6 lg:px-8" aria-labelledby="schedule-title">
+    <section className="px-4 py-12 sm:px-6 lg:px-8" aria-labelledby="waitlist-title">
       <div className="mx-auto max-w-3xl">
-        <div className="glass-card rounded-2xl p-8 text-center">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-white/5">
-            <Calendar className="size-6 text-gray-500" aria-hidden="true" />
+        <div className="glass-card rounded-2xl p-8">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-xelma-teal/10">
+            <Calendar className="size-6 text-xelma-teal" aria-hidden="true" />
           </div>
-          <h2 id="schedule-title" className="text-xl font-bold text-white">
-            Tournament Schedule
+          <h2 id="waitlist-title" className="text-center text-xl font-bold text-white">
+            {t('tournament.waitlist.heading')}
           </h2>
-          <p className="mt-2 text-sm text-gray-400">
-            Tournament dates, brackets, and prize pools will appear here once the backend is
-            ready.
-          </p>
-          <div className="mt-6 flex items-center justify-center gap-3 text-xs text-gray-500">
-            <Target className="size-4" aria-hidden="true" />
-            <span>First season expected after mainnet launch</span>
-          </div>
+
+          {submitted ? (
+            <p className="mt-4 text-center text-sm text-xelma-teal">
+              {t('tournament.waitlist.successMessage')}
+            </p>
+          ) : (
+            <form
+              onSubmit={(e) => { void handleSubmit(e); }}
+              className="mt-6 flex flex-col gap-3 sm:flex-row"
+              noValidate
+            >
+              <div className="flex-1">
+                <label htmlFor="waitlist-email" className="sr-only">
+                  {t('tournament.waitlist.label')}
+                </label>
+                <input
+                  id="waitlist-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onBlur={() => setTouched(true)}
+                  placeholder={t('tournament.waitlist.placeholder')}
+                  aria-describedby={emailError ? 'waitlist-email-error' : undefined}
+                  aria-invalid={emailError ? 'true' : undefined}
+                  disabled={submitting}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-xelma-teal/50 focus:outline-none focus:ring-2 focus:ring-xelma-teal/30 disabled:opacity-60"
+                />
+                {emailError && (
+                  <p id="waitlist-email-error" role="alert" className="mt-1.5 text-xs text-rose-400">
+                    {emailError}
+                  </p>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary rounded-xl px-6 py-3 text-sm font-bold disabled:opacity-60"
+              >
+                {submitting ? t('tournament.waitlist.submitting') : t('tournament.waitlist.submit')}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </section>
@@ -301,8 +362,8 @@ export default function Tournament() {
       {/* Roadmap */}
       <RoadmapTimeline />
 
-      {/* Schedule Placeholder */}
-      <SchedulePlaceholder />
+      {/* Waitlist email capture */}
+      <WaitlistCapture />
 
       {/* Bottom spacer */}
       <div className="h-16" />
