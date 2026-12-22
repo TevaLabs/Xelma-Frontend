@@ -11,6 +11,11 @@ global.fetch = vi.fn().mockResolvedValue({
 // jsdom does not implement scrollIntoView (used by ChatSidebar)
 Element.prototype.scrollIntoView = vi.fn();
 
+// jsdom does not implement pointer capture (used by AvatarCropModal drag)
+Element.prototype.setPointerCapture = vi.fn();
+Element.prototype.releasePointerCapture = vi.fn();
+Element.prototype.hasPointerCapture = vi.fn(() => false);
+
 // Required by lightweight-charts / fancy-canvas in jsdom
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

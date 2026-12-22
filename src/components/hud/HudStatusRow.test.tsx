@@ -195,10 +195,10 @@ describe('HudStatusRow', () => {
     it('renders all four status chips', () => {
       render(<HudStatusRow />);
 
-      expect(screen.getByText('ROUND')).toBeInTheDocument();
-      expect(screen.getByText('WALLET')).toBeInTheDocument();
-      expect(screen.getByText('STREAM')).toBeInTheDocument();
-      expect(screen.getByText('PLAYING')).toBeInTheDocument();
+      expect(screen.getByText('Round')).toBeInTheDocument();
+      expect(screen.getByText('Wallet')).toBeInTheDocument();
+      expect(screen.getByText('Stream')).toBeInTheDocument();
+      expect(screen.getByText('Playing')).toBeInTheDocument();
     });
   });
 

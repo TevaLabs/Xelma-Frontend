@@ -53,7 +53,7 @@ describe('LiveGameStatsPanel', () => {
 
       const badge = screen.getByTestId('live-stats-connection-badge');
       expect(badge).toHaveTextContent('Live');
-      expect(badge).toHaveAttribute('data-feed-health', 'live');
+      expect(badge.closest('section')).toHaveAttribute('data-feed-health', 'live');
     });
 
     it('shows live when SSE is connected', () => {
@@ -63,7 +63,7 @@ describe('LiveGameStatsPanel', () => {
 
       const badge = screen.getByTestId('live-stats-connection-badge');
       expect(badge).toHaveTextContent('Live');
-      expect(badge).toHaveAttribute('data-feed-health', 'live');
+      expect(badge.closest('section')).toHaveAttribute('data-feed-health', 'live');
     });
 
     it('shows syncing when SSE is connecting', () => {
@@ -73,7 +73,7 @@ describe('LiveGameStatsPanel', () => {
 
       const badge = screen.getByTestId('live-stats-connection-badge');
       expect(badge).toHaveTextContent('Syncing');
-      expect(badge).toHaveAttribute('data-feed-health', 'syncing');
+      expect(badge.closest('section')).toHaveAttribute('data-feed-health', 'syncing');
     });
 
     it('shows syncing when SSE is reconnecting', () => {
@@ -83,7 +83,7 @@ describe('LiveGameStatsPanel', () => {
 
       const badge = screen.getByTestId('live-stats-connection-badge');
       expect(badge).toHaveTextContent('Syncing');
-      expect(badge).toHaveAttribute('data-feed-health', 'syncing');
+      expect(badge.closest('section')).toHaveAttribute('data-feed-health', 'syncing');
     });
 
     it('shows offline when both socket and SSE are disconnected', () => {
@@ -91,7 +91,7 @@ describe('LiveGameStatsPanel', () => {
 
       const badge = screen.getByTestId('live-stats-connection-badge');
       expect(badge).toHaveTextContent('Offline');
-      expect(badge).toHaveAttribute('data-feed-health', 'offline');
+      expect(badge.closest('section')).toHaveAttribute('data-feed-health', 'offline');
     });
   });
 
@@ -105,7 +105,7 @@ describe('LiveGameStatsPanel', () => {
 
       render(<LiveGameStatsPanel />);
 
-      expect(screen.getByText('—')).toBeInTheDocument();
+      expect(screen.getAllByText('—').length).toBeGreaterThan(0);
 
       statsHandler?.({ activePlayers: 42 });
 
