@@ -1,6 +1,6 @@
 import type { Guide, Tip } from '../types/education';
 import type { NotificationItem } from '../types/notification';
-import { apiFetch } from './api';
+import { apiFetch, type ApiFetchOptions } from './api';
 import {
     validateApiResponse,
     RoundSchema,
@@ -11,9 +11,74 @@ import {
 
 export { ApiError } from './api';
 
+/** Default request timeout in milliseconds. */
+export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+
+/**
+ * Thrown when a request does not finish before its timeout.
+ *
+ * This is intentionally not an {@link ApiError}: callers can tell a timeout
+ * apart from an HTTP error response with `instanceof ApiTimeoutError`.
+ */
+export class ApiTimeoutError extends Error {
+    readonly code = 'TIMEOUT' as const;
+    readonly timeoutMs: number;
+    readonly endpoint?: string;
+
+    constructor(timeoutMs: number, endpoint?: string) {
+        super(`Request timed out after ${timeoutMs}ms`);
+        this.name = 'ApiTimeoutError';
+        this.timeoutMs = timeoutMs;
+        this.endpoint = endpoint;
+    }
+}
+
+export interface RequestOptions {
+    /** Timeout in milliseconds. Defaults to {@link DEFAULT_REQUEST_TIMEOUT_MS}. Use 0 to disable. */
+    timeoutMs?: number;
+    /** Optional caller abort signal. */
+    signal?: AbortSignal;
+}
+
+async function request<T>(endpoint: string, options: RequestOptions & ApiFetchOptions = {}): Promise<T> {
+    const { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, signal, ...fetchOptions } = options;
+    const controller = new AbortController();
+    let timedOut = false;
+
+    const abortFromCaller = () => controller.abort();
+
+    if (signal) {
+        if (signal.aborted) {
+            controller.abort();
+        } else {
+            signal.addEventListener('abort', abortFromCaller, { once: true });
+        }
+    }
+
+    const timer =
+        timeoutMs > 0
+            ? setTimeout(() => {
+                  timedOut = true;
+                  controller.abort();
+              }, timeoutMs)
+            : null;
+
+    try {
+        return await apiFetch<T>(endpoint, { ...fetchOptions, signal: controller.signal });
+    } catch (error) {
+        if (timedOut) {
+            throw new ApiTimeoutError(timeoutMs, endpoint);
+        }
+        throw error;
+    } finally {
+        if (timer !== null) clearTimeout(timer);
+        signal?.removeEventListener('abort', abortFromCaller);
+    }
+}
+
 export const educationApi = {
-    getGuides: () => apiFetch<Guide[]>('/api/education/guides'),
-    getTip: () => apiFetch<Tip | null>('/api/education/tip'),
+    getGuides: (options?: RequestOptions) => request<Guide[]>('/api/education/guides', options),
+    getTip: (options?: RequestOptions) => request<Tip | null>('/api/education/tip', options),
 };
 
 export type PoolAsset = 'BTC' | 'ETH' | 'XLM';
@@ -36,7 +101,13 @@ export interface PoolStats {
 }
 
 export const poolsApi = {
-    getPools: (signal?: AbortSignal) => apiFetch<PoolStats[]>('/api/pools', { signal }),
+    getPools: (signalOrOptions?: AbortSignal | RequestOptions) => {
+        const options =
+            signalOrOptions && 'aborted' in signalOrOptions
+                ? { signal: signalOrOptions }
+                : signalOrOptions;
+        return request<PoolStats[]>('/api/pools', options);
+    },
 };
 
 export interface Round {
@@ -49,9 +120,9 @@ export interface Round {
 }
 
 export const roundsApi = {
-    getActive: async () => {
+    getActive: async (options?: RequestOptions) => {
         try {
-            const response = await apiFetch<Round | null>('/api/rounds/active');
+            const response = await request<Round | null>('/api/rounds/active', options);
             if (response === null) return null;
             validateApiResponse('/api/rounds/active', RoundSchema, response);
             return response;
@@ -116,9 +187,9 @@ function normalizeUserPredictions(response: UserPredictionsResponse): UserPredic
 }
 
 export const predictionsApi = {
-    getUserHistory: async (userId: string) => {
+    getUserHistory: async (userId: string, options?: RequestOptions) => {
         try {
-            const response = await apiFetch<UserPredictionsResponse>(`/api/predictions/user/${encodeURIComponent(userId)}`);
+            const response = await request<UserPredictionsResponse>(`/api/predictions/user/${encodeURIComponent(userId)}`, options);
             const normalized = normalizeUserPredictions(response);
             // Validate each prediction item
             normalized.forEach(prediction => {
@@ -133,8 +204,9 @@ export const predictionsApi = {
             throw error;
         }
     },
-    submit: async (prediction: SubmitPredictionRequest) => {
-        return apiFetch<UserPrediction>('/api/predictions/submit', {
+    submit: async (prediction: SubmitPredictionRequest, options?: RequestOptions) => {
+        return request<UserPrediction>('/api/predictions/submit', {
+            ...options,
             method: 'POST',
             body: JSON.stringify(prediction),
         });
@@ -142,10 +214,14 @@ export const predictionsApi = {
 };
 
 export const notificationsApi = {
-    getUnreadCount: () => apiFetch<{ unread: number }>('/api/notifications/unread-count'),
-    getNotifications: () => apiFetch<NotificationItem[]>('/api/notifications'),
-    markAsRead: (id: string) => apiFetch<void>(`/api/notifications/${id}/read`, { method: 'POST' }),
-    markAllAsRead: () => apiFetch<void>('/api/notifications/read-all', { method: 'POST' }),
+    getUnreadCount: (options?: RequestOptions) =>
+        request<{ unread: number }>('/api/notifications/unread-count', options),
+    getNotifications: (options?: RequestOptions) =>
+        request<NotificationItem[]>('/api/notifications', options),
+    markAsRead: (id: string, options?: RequestOptions) =>
+        request<void>(`/api/notifications/${id}/read`, { ...options, method: 'POST' }),
+    markAllAsRead: (options?: RequestOptions) =>
+        request<void>('/api/notifications/read-all', { ...options, method: 'POST' }),
 };
 
 
@@ -195,8 +271,8 @@ function normalizePriceResponse(response: PriceResponse): PricePoint[] {
 }
 
 export const priceApi = {
-    getPriceSeries: async () => {
-        const response = await apiFetch<PriceResponse>('/api/price');
+    getPriceSeries: async (options?: RequestOptions) => {
+        const response = await request<PriceResponse>('/api/price', options);
         const normalized = normalizePriceResponse(response);
         return normalized.sort((a, b) => a.time - b.time);
     },
@@ -224,9 +300,9 @@ function normalizeLeaderboard(response: LeaderboardResponse): LeaderboardEntry[]
 }
 
 export const leaderboardApi = {
-    getLeaderboard: async (mode: string = 'UP_DOWN') => {
+    getLeaderboard: async (mode: string = 'UP_DOWN', options?: RequestOptions) => {
         try {
-            const response = await apiFetch<LeaderboardResponse>(`/api/leaderboard?mode=${encodeURIComponent(mode)}`);
+            const response = await request<LeaderboardResponse>(`/api/leaderboard?mode=${encodeURIComponent(mode)}`, options);
             const normalized = normalizeLeaderboard(response);
             // Validate each leaderboard entry
             normalized.forEach(entry => {
@@ -350,12 +426,12 @@ export function normalizeUserStats(response: UserStatsResponse): UserStats | nul
 }
 
 export const statsApi = {
-    getNetworkStats: async (): Promise<NetworkStats | null> => {
-        const response = await apiFetch<NetworkStatsResponse>('/api/stats/network');
+    getNetworkStats: async (options?: RequestOptions): Promise<NetworkStats | null> => {
+        const response = await request<NetworkStatsResponse>('/api/stats/network', options);
         return normalizeNetworkStats(response);
     },
-    getUserStats: async (): Promise<UserStats | null> => {
-        const response = await apiFetch<UserStatsResponse>('/api/stats');
+    getUserStats: async (options?: RequestOptions): Promise<UserStats | null> => {
+        const response = await request<UserStatsResponse>('/api/stats', options);
         return normalizeUserStats(response);
     },
 };
