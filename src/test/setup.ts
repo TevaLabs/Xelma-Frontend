@@ -163,26 +163,25 @@ global.EventSource = vi.fn(MockEventSourceConstructor) as any;
   EventSourceInstances.length = 0;
 };
 
-// Mock localStorage
-const localStorageMock = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: (key: string) => store[key] || null,
-    setItem: (key: string, value: string) => {
-      store[key] = value.toString();
-    },
-    removeItem: (key: string) => {
-      delete store[key];
-    },
-    clear: () => {
-      store = {};
-    },
-  };
-})();
-
-Object.defineProperty(window, 'localStorage', {
-  value: localStorageMock,
-});
+// Mock localStorage: patch existing Storage so modules that captured it earlier
+// (e.g. zustand persist created during setup import) see the same backing store.
+const localStorageBacking: Record<string, string> = {};
+const localStorageMock = {
+  getItem: (key: string) => (key in localStorageBacking ? localStorageBacking[key] : null),
+  setItem: (key: string, value: string) => {
+    localStorageBacking[key] = String(value);
+  },
+  removeItem: (key: string) => {
+    delete localStorageBacking[key];
+  },
+  clear: () => {
+    for (const key of Object.keys(localStorageBacking)) delete localStorageBacking[key];
+  },
+};
+Object.assign(window.localStorage, localStorageMock);
+if (globalThis.localStorage && globalThis.localStorage !== window.localStorage) {
+  Object.assign(globalThis.localStorage, localStorageMock);
+}
 
 // Mock matchMedia for JSDOM / responsive components
 Object.defineProperty(window, 'matchMedia', {
