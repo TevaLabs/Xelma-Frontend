@@ -59,6 +59,16 @@ const fr = {
   footer: {
     description: 'Intelligence collective du marché sur Stellar',
   },
+  notFound: {
+    signalLost: 'Signal perdu',
+    unknownRoute: 'Route inconnue',
+    title: "Cette page n'existe pas",
+    description: "La route demandée ne correspond à aucune destination dans le terminal de prédiction. Elle a peut-être été déplacée ou n'a jamais existé.",
+    tipLabel: 'Astuce :',
+    tip: 'Revenez au tableau de bord pour parcourir les manches et les pools actifs.',
+    backHome: "Retour à l'accueil",
+    openTerminal: 'Ouvrir le terminal',
+  },
   dashboard: {
     refresh: 'Actualiser',
     walletPrompt: {
