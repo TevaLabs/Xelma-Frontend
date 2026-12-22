@@ -875,9 +875,8 @@ const Dashboard = () => {
         predictionData={pendingPrediction}
         onPending={(prediction) => setOptimisticPrediction(prediction)}
         onPredictionError={() => setOptimisticPrediction(prev => prev ? { ...prev, status: 'FAILED' } : null)}
-        onSuccess={(txHash: string) => {
-          console.log("Prediction confirmed on-chain. TxHash:", txHash);
-setOptimisticPrediction(null);
+onSuccess={(txHash: string) => {
+          setOptimisticPrediction(null);
           if (currentPriceRef.current !== null) {
             setEntryPrice(currentPriceRef.current);
           }
