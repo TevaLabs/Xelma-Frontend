@@ -270,7 +270,6 @@ const es = {
       sendFailed: 'No se pudo enviar el mensaje. Comprueba tu conexión e inténtalo de nuevo.',
     },
   },
-  testFallback: 'Prueba de respaldo',
 };
 
 export default es;

@@ -255,6 +255,7 @@ const en = {
       tooLong: 'Message too long (max {{max}} characters)',
       sendFailed: 'Message could not be sent. Check your connection and try again.',
     },
+  },
   predictionHelp: {
     ariaLabel: 'Help: Legend and Precision rules',
     ariaClose: 'Close prediction help',
