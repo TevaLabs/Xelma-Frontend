@@ -138,6 +138,7 @@ describe('<Settings />', () => {
     fireEvent.click(screen.getByTestId('settings-toggle-network-badge'));
     fireEvent.click(screen.getByTestId('settings-toggle-sound'));
     fireEvent.click(screen.getByTestId('settings-toggle-streamer'));
+    useSettingsStore.getState().setDashboardMode('on-chain');
 
     fireEvent.click(screen.getByTestId('settings-reset'));
 
@@ -153,6 +154,7 @@ describe('<Settings />', () => {
     expect(state.soundEnabled).toBe(DEFAULT_SETTINGS.soundEnabled);
     expect(state.streamerMode).toBe(DEFAULT_SETTINGS.streamerMode);
     expect(state.motionPreference).toBe(DEFAULT_SETTINGS.motionPreference);
+    expect(state.dashboardMode).toBe(DEFAULT_SETTINGS.dashboardMode);
   });
 
   it('persists toggled preferences to the settings storage key', () => {
