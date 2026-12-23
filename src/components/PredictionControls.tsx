@@ -163,19 +163,25 @@ export function PredictionControls({
 
     setSelectedDirection(direction);
     setIsSubmittingInternal(true);
-    onPrediction?.(predictionData);
 
-    setTimeout(() => {
-      inFlightRef.current = false;
-      setIsSubmittingInternal(false);
-      setStake("");
-      setExactPrice("");
-      setExactPriceError(null);
-      setStakeError(null);
-      setIsLegend(false);
-      setSelectedDirection(null);
-      setTouchedExactPrice(false);
-    }, 500);
+    // #1166: release the in-flight lock in `finally` so a synchronous throw
+    // from `onPrediction` can't leave the controls disabled forever - the
+    // error still propagates to the caller, but the UI re-enables.
+    try {
+      onPrediction?.(predictionData);
+    } finally {
+      setTimeout(() => {
+        inFlightRef.current = false;
+        setIsSubmittingInternal(false);
+        setStake("");
+        setExactPrice("");
+        setExactPriceError(null);
+        setStakeError(null);
+        setIsLegend(false);
+        setSelectedDirection(null);
+        setTouchedExactPrice(false);
+      }, 500);
+    }
   };
 
   const canSubmit = Boolean(stake) && !stakeError && (!isLegend || (exactPrice && !exactPriceError));
@@ -207,6 +213,7 @@ export function PredictionControls({
           onClick={() => handlePrediction("UP")}
           disabled={isDisabled || !canSubmit}
           aria-label="Predict price goes UP"
+          aria-busy={isSubmitting}
         >
           <span className="prediction-card__button-arrow">↑</span>
           <span className="prediction-card__button-text">UP</span>
@@ -220,6 +227,7 @@ export function PredictionControls({
           onClick={() => handlePrediction("DOWN")}
           disabled={isDisabled || !canSubmit}
           aria-label="Predict price goes DOWN"
+          aria-busy={isSubmitting}
         >
           <span className="prediction-card__button-arrow">↓</span>
           <span className="prediction-card__button-text">DOWN</span>
