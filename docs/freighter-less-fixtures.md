@@ -158,6 +158,39 @@ Method 3 above for running `pnpm storybook`.
 
 ---
 
+## 🔧 Env Flags for a Backend-Free Demo
+
+These are documented in full in the root [`README.md`](../README.md#environment-variables); the two most relevant to a Freighter-less demo:
+
+| Flag | Values | What it does |
+| --- | --- | --- |
+| `VITE_ENABLE_MSW` | `true` / unset | Dev only. Serves education, stats, and pools data from MSW fixtures (`src/test/msw/`) instead of a real backend. Required for Methods 1, 2, and 5 above to show realistic data without `pnpm dev` also needing a live API. |
+| `VITE_MSW_SCENARIO` | `error` / unset | Requires `VITE_ENABLE_MSW=true`. Makes every mocked endpoint return a 500, for testing error states (loading spinners, retry buttons, empty states) without a real backend failure. |
+
+Copy-pasteable setup:
+
+```bash
+echo "VITE_ENABLE_MSW=true" >> .env.local
+pnpm dev
+```
+
+See [`.env.example`](../.env.example) for the full list of environment variables and their defaults.
+
+---
+
+## ⚠️ Known Limitations
+
+This demo path is a convenience for UI and frontend contribution work, not a substitute for testing against a real backend or a real Freighter installation. Specifically:
+
+- **No real signing.** The console-injected `window.freighter` stub and Watch-Only mode never produce a real Stellar signature. Transaction-building bugs, Soroban contract errors, and real wallet-extension edge cases (locked wallet, rejected prompt, wrong network) are not exercised this way.
+- **No real balances or on-chain state.** Watch-Only mode reads a real account's public Horizon data, but the console-stub method returns the mock balance baked into the snippet. Neither reflects the actual outcome of placing a bet or claiming a reward on-chain.
+- **MSW fixtures are static.** `VITE_ENABLE_MSW=true` serves fixed, pre-written responses (`src/test/msw/fixtures.ts`) — they don't react to actions you take in the UI, so flows that depend on state changing after a request (e.g. a stat updating after a claim) won't reflect that change.
+- **Socket-powered panels still need a direct handler invocation** (see Method 5) — MSW does not intercept Socket.IO traffic, only REST calls.
+
+For a real signing flow, real contract behavior, or real-time socket data, a full Freighter install plus the real backend (or Soroban testnet) is still required.
+
+---
+
 ## 🚀 Finding Work & Contributing
 
 Ready to tackle a frontend task or rebuild a UI surface? Explore the open GitHub issues:
@@ -166,4 +199,4 @@ Ready to tackle a frontend task or rebuild a UI surface? Explore the open GitHub
 - ✨ [Open Enhancement Issues](https://github.com/TevaLabs/Xelma-Frontend/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement)
 - 🌊 [Stellar Wave Rebuild Issues](https://github.com/TevaLabs/Xelma-Frontend/issues?q=is%3Aissue+is%3Aopen+label%3A%22Stellar+Wave%22)
 
-For guidelines on claiming stubbed components (`ContributorTaskPlaceholder`) and submitting PRs, see [`CONTRIBUTING.md`](file:///Users/apple/Documents/GitHub/Xelma-Frontend/CONTRIBUTING.md).
+For guidelines on claiming stubbed components (`ContributorTaskPlaceholder`) and submitting PRs, see [`CONTRIBUTING.md`](../CONTRIBUTING.md).

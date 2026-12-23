@@ -13,8 +13,10 @@ vi.mock('../hooks/useStellarAddressValidation', () => ({
 
 // Mock react-router-dom
 const mockNavigate = vi.fn();
+let mockSearchParams = new URLSearchParams();
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
+  useSearchParams: () => [mockSearchParams],
 }));
 
 // Mock WalletConnect component
@@ -54,6 +56,7 @@ describe('Connect Page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockWalletState('idle', null);
+    mockSearchParams = new URLSearchParams();
   });
 
   describe('rendering', () => {
@@ -189,6 +192,70 @@ describe('Connect Page', () => {
 
       // Assert the WalletConnect mock (Freighter flow) is never rendered
       expect(screen.queryByTestId('wallet-connect')).toBeNull();
+    });
+  });
+
+  describe('returnTo deep-link (#1011)', () => {
+    it('navigates to the default /dashboard when no returnTo param is present', () => {
+      mockWalletState('connected', 'GTEST1234567890');
+      render(<Connect />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Dashboard/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('navigates to an allowlisted returnTo path after connecting', () => {
+      mockSearchParams = new URLSearchParams({ returnTo: '/leaderboard' });
+      mockWalletState('connected', 'GTEST1234567890');
+      render(<Connect />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Dashboard/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/leaderboard');
+    });
+
+    it('preserves a returnTo path with its own query string', () => {
+      mockSearchParams = new URLSearchParams({ returnTo: '/dashboard?asset=BTC' });
+      mockWalletState('connected', 'GTEST1234567890');
+      render(<Connect />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Dashboard/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard?asset=BTC');
+    });
+
+    it('falls back to /dashboard for an external returnTo URL (open-redirect guard)', () => {
+      mockSearchParams = new URLSearchParams({ returnTo: 'https://evil.example/phish' });
+      mockWalletState('connected', 'GTEST1234567890');
+      render(<Connect />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Dashboard/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('falls back to /dashboard for a protocol-relative returnTo URL (open-redirect guard)', () => {
+      mockSearchParams = new URLSearchParams({ returnTo: '//evil.example/phish' });
+      mockWalletState('connected', 'GTEST1234567890');
+      render(<Connect />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Dashboard/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('falls back to /dashboard for a returnTo path outside the allowlist', () => {
+      mockSearchParams = new URLSearchParams({ returnTo: '/some/unknown/route' });
+      mockWalletState('connected', 'GTEST1234567890');
+      render(<Connect />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Dashboard/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('also honors returnTo for the watch-only Continue to Dashboard button', () => {
+      mockSearchParams = new URLSearchParams({ returnTo: '/pools' });
+      mockWalletState('connected', 'GTEST1234567890', true);
+      render(<Connect />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Dashboard/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/pools');
     });
   });
 
