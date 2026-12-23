@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { MessageCircle, WifiOff } from "lucide-react";
 import { socketService } from "../lib/socket";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
@@ -11,6 +12,10 @@ import { ChatOfflineIllustration } from "./icons/StellarIllustrations";
 import { MODAL_OVERLAY, TRANSFORM_TRANSITION } from "../utils/motion";
 
 const MAX_MESSAGE_LENGTH = 500;
+// Virtualisation tuning: message bubbles vary in height, so this is only an
+// initial estimate that react-virtual supersedes once rows are measured.
+const ESTIMATED_MESSAGE_HEIGHT = 76;
+const VIRTUAL_OVERSCAN = 6;
 
 interface Message {
   id: string;
@@ -111,7 +116,6 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
   const [inputValue, setInputValue] = useState("");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [onlineCount] = useState(16);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -122,20 +126,36 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
   // when there is no active round (issue #185).
   const channelId = useRoundStore(selectActiveChatChannelId);
 
-  const scrollToBottom = (force = false) => {
-    if (!messagesContainerRef.current) return;
-    const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
-    
-    // Auto-scroll if within 100px of the bottom, or if forced
-    if (force || scrollHeight - scrollTop - clientHeight < 100) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  };
+  // Virtualise the message history so long channels only mount the rows in
+  // view. Row heights are measured dynamically because chat bubbles wrap onto
+  // multiple lines (issue #1146).
+  // eslint-disable-next-line react-hooks/incompatible-library -- useVirtualizer intentionally returns functions; React Compiler memoization skip is expected
+  const rowVirtualizer = useVirtualizer({
+    count: messages.length,
+    getScrollElement: () => messagesContainerRef.current,
+    estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
+    overscan: VIRTUAL_OVERSCAN,
+    getItemKey: useCallback((index: number) => messages[index]?.id ?? index, [messages]),
+  });
+
+  // Stick to the bottom: keep the latest message in view when the user is
+  // already near the end, and force it after sending (issue #1146).
+  const scrollToBottom = useCallback(
+    (force = false) => {
+      const el = messagesContainerRef.current;
+      if (!el || messages.length === 0) return;
+      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+      if (force || nearBottom) {
+        rowVirtualizer.scrollToIndex(messages.length - 1, { align: "end" });
+      }
+    },
+    [messages.length, rowVirtualizer],
+  );
 
   useEffect(() => {
     // Initial auto-scroll or scroll on new messages
     scrollToBottom(messages.length > 0 && messagesContainerRef.current?.scrollTop === 0);
-  }, [messages]);
+  }, [messages, scrollToBottom]);
 
   // Adjust textarea height automatically
   useEffect(() => {
@@ -316,11 +336,12 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
         </header>
 
         {/* Messages */}
-        <div 
+        <div
           ref={messagesContainerRef}
-          className="flex-1 overflow-y-auto px-2.5 flex flex-col gap-3 glass-card mx-2.5 mt-2.5 p-3.5 rounded-xl border-glass overscroll-contain"
+          data-testid="chat-messages"
+          className="relative flex-1 overflow-y-auto px-2.5 glass-card mx-2.5 mt-2.5 p-3.5 rounded-xl border-glass overscroll-contain"
         >
-          {messages.length === 0 && (
+          {messages.length === 0 ? (
             <EmptyState
               icon={
                 isConnected ? (
@@ -337,32 +358,49 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
               }
               className="min-h-[160px] border-none bg-transparent backdrop-blur-none"
             />
-          )}
-          {messages.map((message) => (
+          ) : (
             <div
-              key={message.id}
-              className="flex items-start gap-2.5 p-2.5 bg-white/5 border border-white/5 rounded-xl text-gray-200"
+              style={{
+                height: `${rowVirtualizer.getTotalSize()}px`,
+                width: "100%",
+                position: "relative",
+              }}
             >
-              <div className="w-9 h-9 rounded-full bg-linear-to-br from-[#E0E7FF] to-[#2C4BFD] shrink-0 flex items-center justify-center text-white font-semibold text-sm">
-                {getInitials(message.username)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-['DM_Sans'] font-semibold text-sm text-white">
-                    {message.username}
-                  </span>
-                  <span className="font-['DM_Sans'] font-normal text-xs text-gray-400">
-                    {formatRelativeTime(message.timestamp)}
-                  </span>
-                </div>
-                <p 
-                  className="font-['DM_Sans'] font-normal text-sm text-gray-300 text-wrap wrap-break-word"
-                  dangerouslySetInnerHTML={{ __html: linkifyText(message.content) }}
-                />
-              </div>
+              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                const message = messages[virtualRow.index];
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    data-testid="chat-message"
+                    ref={rowVirtualizer.measureElement}
+                    className="absolute top-0 left-0 w-full pb-3"
+                    style={{ transform: `translateY(${virtualRow.start}px)` }}
+                  >
+                    <div className="flex items-start gap-2.5 p-2.5 bg-white/5 border border-white/5 rounded-xl text-gray-200">
+                      <div className="w-9 h-9 rounded-full bg-linear-to-br from-[#E0E7FF] to-[#2C4BFD] shrink-0 flex items-center justify-center text-white font-semibold text-sm">
+                        {getInitials(message.username)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-['DM_Sans'] font-semibold text-sm text-white">
+                            {message.username}
+                          </span>
+                          <span className="font-['DM_Sans'] font-normal text-xs text-gray-400">
+                            {formatRelativeTime(message.timestamp)}
+                          </span>
+                        </div>
+                        <p
+                          className="font-['DM_Sans'] font-normal text-sm text-gray-300 text-wrap wrap-break-word"
+                          dangerouslySetInnerHTML={{ __html: linkifyText(message.content) }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          ))}
-          <div ref={messagesEndRef} />
+          )}
         </div>
 
         {/* Input Area */}
