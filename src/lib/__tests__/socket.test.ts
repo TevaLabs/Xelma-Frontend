@@ -26,9 +26,14 @@ vi.mock('../../store/useAuthStore', () => ({
 // Import after mocking
 import { socketService, normalizeSocketUrl, type ConnectionState } from '../socket';
 import { io } from 'socket.io-client';
+import { useAuthStore } from '../../store/useAuthStore';
 
 // Get the mocked socket instance
 const mockSocket = (io as any)();
+
+// Capture the real `io(SOCKET_URL, options)` call options from module init,
+// before any test's `vi.clearAllMocks()` wipes the mock's call history.
+const socketIoOptions = (io as any).mock.calls[0][1];
 
 describe('Socket Service', () => {
   beforeEach(() => {
@@ -309,6 +314,30 @@ describe('Socket Service', () => {
       
       unsubscribe();
     });
+  });
+});
+
+describe('Auth token refresh (#1013)', () => {
+  it('reads the latest JWT from the auth store on every auth callback invocation, not just at socket creation', () => {
+    expect(typeof socketIoOptions.auth).toBe('function');
+
+    const firstCb = vi.fn();
+    socketIoOptions.auth(firstCb);
+    expect(firstCb).toHaveBeenCalledWith({ token: 'mock-token' });
+
+    (useAuthStore.getState as any).mockReturnValueOnce({ jwt: 'refreshed-token-after-reconnect' });
+
+    const secondCb = vi.fn();
+    socketIoOptions.auth(secondCb);
+    expect(secondCb).toHaveBeenCalledWith({ token: 'refreshed-token-after-reconnect' });
+  });
+
+  it('sends a null token when the user has signed out between connection attempts', () => {
+    (useAuthStore.getState as any).mockReturnValueOnce({ jwt: null });
+
+    const cb = vi.fn();
+    socketIoOptions.auth(cb);
+    expect(cb).toHaveBeenCalledWith({ token: null });
   });
 });
 
