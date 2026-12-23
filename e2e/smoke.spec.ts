@@ -114,16 +114,41 @@ test.describe('Smoke Tests - Critical Routes', () => {
   });
 
   test('Leaderboard page loads and renders correctly', async ({ page }) => {
+    // #1148: assert no uncaught page error alongside the usual
+    // smoke-test assertions, so a lazy-chunk regression that throws at
+    // runtime (rather than failing a render assertion) still fails the test.
+    const pageErrors: Error[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err));
+
+    await page.route('**/api/leaderboard**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          { id: '1', username: 'alice', xlm: 300 },
+          { id: '2', username: 'bob', xlm: 200 },
+          { id: '3', username: 'carol', xlm: 100 },
+        ]),
+      }),
+    );
+
     await page.goto('/leaderboard');
     await page.waitForLoadState('networkidle');
 
     // Verify page title
     await expect(page).toHaveTitle(/Xelma/i);
 
-    // Verify main heading is present
+    // Verify main landmark/heading is present
+    const main = page.locator('#main-content');
+    await expect(main).toBeVisible();
     const mainHeading = page.locator('h1');
     await expect(mainHeading).toBeVisible();
     await expect(mainHeading).toContainText('Leaderboard');
+
+    // Verify the mocked entries actually rendered, not just the chrome
+    await expect(page.getByText('alice')).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
   });
 
   test('Unknown route renders 404 NotFound page correctly', async ({ page }) => {

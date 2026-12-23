@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /leaderboard
+Allow: /learn
+Allow: /pools
+Allow: /tournament
+Allow: /connect
+Allow: /u/
+
+# Wallet-gated pages have no content worth indexing and redirect
+# unauthenticated visitors, so keep crawlers off them.
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /profile
+
+Sitemap: https://xelma.io/sitemap.xml

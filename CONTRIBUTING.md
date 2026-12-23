@@ -48,6 +48,15 @@ Likewise, `ContributorTaskPlaceholder`'s canonical implementation lives at
 is a re-export of the same component — import either path, but do not add a
 second, divergent implementation under `education/`.
 
+## Security: JWT storage and XSS
+
+Session auth uses a JWT persisted in `localStorage` (`useAuthStore`), not an
+httpOnly cookie. See [`docs/SECURITY.md`](docs/SECURITY.md) for why, what
+that means for XSS exposure, and the rules (no `dangerouslySetInnerHTML` on
+untrusted input, URL sanitization, planned CSP) that keep that exposure
+contained — read it before touching auth, chat rendering, or anything else
+that puts user- or server-controlled content into the DOM.
+
 ## ContributorTaskPlaceholder rebuild workflow
 
 Several UI surfaces are intentionally left as contributor rebuild tasks for the
