@@ -8,9 +8,10 @@ import WalletConnect from '../components/WalletConnect';
 import BalancesPanel from '../components/BalancesPanel';
 import FriendbotFundCard from '../components/FriendbotFundCard';
 import { useWalletStore } from '../store/useWalletStore';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Spinner } from '../components/ui/Spinner';
 import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
+import { sanitizeReturnTo } from '../utils/returnTo';
 
 const Connect = () => {
   useDocumentTitle(ROUTE_TITLES.connect);
@@ -19,6 +20,8 @@ const Connect = () => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const destination = sanitizeReturnTo(searchParams.get('returnTo')) ?? '/dashboard';
 
   const { publicKey, status, setWatchOnly, isWatchOnly, disconnect } = useWalletStore();
   const isConnected = status === 'connected' && Boolean(publicKey);
@@ -146,7 +149,7 @@ const Connect = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate('/dashboard')}
+                    onClick={() => navigate(destination)}
                     className="btn-primary flex-1 rounded-xl px-4 py-3 text-sm font-bold"
                   >
                     Continue to Dashboard
@@ -162,7 +165,7 @@ const Connect = () => {
                     <BalancesPanel className="mt-4" />
                     <button
                       type="button"
-                      onClick={() => navigate('/dashboard')}
+                      onClick={() => navigate(destination)}
                       className="btn-primary mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold"
                     >
                       Continue to Dashboard
