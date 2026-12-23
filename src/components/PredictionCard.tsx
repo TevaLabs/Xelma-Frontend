@@ -3,6 +3,8 @@ import "./PredictionCard.css";
 
 interface PredictionCardProps {
   isWalletConnected?: boolean;
+  /** Viewing an address in watch-only mode (no signing capability). */
+  isWatchOnly?: boolean;
   isRoundActive?: boolean;
   isConnecting?: boolean;
   isSubmittingPrediction?: boolean;
@@ -12,6 +14,7 @@ interface PredictionCardProps {
 
 const PredictionCard = ({
   isWalletConnected = false,
+  isWatchOnly = false,
   isRoundActive = true,
   isConnecting = false,
   isSubmittingPrediction = false,
@@ -20,7 +23,7 @@ const PredictionCard = ({
 }: PredictionCardProps) => {
 
   const isDisabled =
-    !isWalletConnected || !isRoundActive || isConnecting || isSubmittingPrediction;
+    !isWalletConnected || isWatchOnly || !isRoundActive || isConnecting || isSubmittingPrediction;
 
   return (
     <div
@@ -29,6 +32,7 @@ const PredictionCard = ({
     >
       <PredictionControls
         isWalletConnected={isWalletConnected}
+        isWatchOnly={isWatchOnly}
         isRoundActive={isRoundActive}
         isConnecting={isConnecting}
         isSubmittingPrediction={isSubmittingPrediction}

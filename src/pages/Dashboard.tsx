@@ -216,6 +216,7 @@ const Dashboard = () => {
   const isLoading = useRoundStore((state) => state.isLoading);
   const sseConnection = useRoundStore((state) => state.sseConnection);
   const isWalletConnected = useWalletStore(selectIsWalletConnected);
+  const isWatchOnly = useWalletStore((s) => s.isWatchOnly);
   const isWalletConnecting = useWalletStore(
     (s) => s.status === "connecting" || s.status === "checking"
   );
@@ -762,6 +763,7 @@ const Dashboard = () => {
             <div className="dashboard__center lg:col-span-1 flex flex-col gap-6">
               <PredictionCard
                 isWalletConnected={isWalletConnected}
+                isWatchOnly={isWatchOnly}
                 isRoundActive={isRoundActive}
                 isConnecting={isWalletConnecting}
                 isSubmittingPrediction={isBetModalOpen}
