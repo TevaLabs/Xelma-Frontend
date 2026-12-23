@@ -5,22 +5,25 @@ import type { PredictionData } from './PredictionControls';
 
 // Mock PredictionControls component
 vi.mock('./PredictionControls', () => ({
-  default: ({ 
-    isWalletConnected, 
-    isRoundActive, 
-    isConnecting, 
-    isSubmittingPrediction, 
-    onPrediction 
+  default: ({
+    isWalletConnected,
+    isWatchOnly,
+    isRoundActive,
+    isConnecting,
+    isSubmittingPrediction,
+    onPrediction
   }: {
     isWalletConnected: boolean;
+    isWatchOnly?: boolean;
     isRoundActive: boolean;
     isConnecting: boolean;
     isSubmittingPrediction: boolean;
     onPrediction?: (prediction: PredictionData) => void;
   }) => (
-    <div 
+    <div
       data-testid="prediction-controls"
       data-wallet-connected={isWalletConnected}
+      data-watch-only={isWatchOnly}
       data-round-active={isRoundActive}
       data-connecting={isConnecting}
       data-submitting={isSubmittingPrediction}
@@ -95,6 +98,14 @@ describe('PredictionCard', () => {
 
       const card = screen.getByTestId('prediction-card');
       expect(card).toHaveClass('prediction-card--disabled');
+    });
+
+    it('applies disabled class when watch-only, even though the wallet is connected (#1176)', () => {
+      render(<PredictionCard isWalletConnected={true} isWatchOnly={true} isRoundActive={true} />);
+
+      const card = screen.getByTestId('prediction-card');
+      expect(card).toHaveClass('prediction-card--disabled');
+      expect(screen.getByTestId('prediction-controls')).toHaveAttribute('data-watch-only', 'true');
     });
 
     it('does not apply disabled class when all conditions are met', () => {
