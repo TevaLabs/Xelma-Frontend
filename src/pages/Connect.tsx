@@ -4,6 +4,7 @@ import { type Network } from '../utils/validateStellarAddress';
 import { CheckCircle2, XCircle, Wallet, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import clsx from 'clsx';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import WalletConnect from '../components/WalletConnect';
 import BalancesPanel from '../components/BalancesPanel';
 import FriendbotFundCard from '../components/FriendbotFundCard';
@@ -13,6 +14,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
 
 const Connect = () => {
+  const { t } = useTranslation();
   useDocumentTitle(ROUTE_TITLES.connect);
   const [address, setAddress] = useState('');
   const [selectedNetwork, setSelectedNetwork] = useState<Network>('TESTNET');
@@ -64,7 +66,7 @@ const Connect = () => {
   // Handle connect button click
   const handleConnect = async () => {
     if (!isValid) {
-      toast.error('Please enter a valid Stellar address');
+      toast.error(t('connect.toasts.invalidAddress'));
       return;
     }
 
@@ -75,7 +77,7 @@ const Connect = () => {
   // Get the feedback icon based on validation state
   const getFeedbackIcon = () => {
     if (isValidating) {
-      return <Spinner label="Validating address" size="sm" />;
+      return <Spinner label={t('connect.watchOnly.validatingAddress')} size="sm" />;
     }
     if (isValid) {
       return <CheckCircle2 className="w-5 h-5 text-green-400" />;
@@ -114,12 +116,12 @@ const Connect = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-white">
-                {isWatchOnly ? 'Watch-Only Mode' : 'Connect Wallet'}
+                {isWatchOnly ? t('connect.watchOnlyTitle') : t('connect.title')}
               </h1>
               <p className="text-sm text-gray-400">
                 {isWatchOnly
-                  ? 'Viewing an address without signing capability'
-                  : 'Connect your Freighter wallet to get started'}
+                  ? t('connect.watchOnlySubtitle')
+                  : t('connect.subtitle')}
               </p>
             </div>
           </div>
@@ -131,7 +133,7 @@ const Connect = () => {
                 <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-4">
                   <div className="flex items-center gap-2 text-green-400">
                     <CheckCircle2 className="w-5 h-5" />
-                    <span className="text-sm font-semibold">Watch-only address active</span>
+                    <span className="text-sm font-semibold">{t('connect.watchOnly.active')}</span>
                   </div>
                   <p className="mt-2 text-xs text-gray-400 break-all font-mono">{publicKey}</p>
                 </div>
@@ -142,14 +144,14 @@ const Connect = () => {
                     onClick={() => disconnect()}
                     className="flex-1 rounded-xl border border-gray-700 px-4 py-3 text-sm font-bold text-gray-400 hover:bg-white/5 transition-colors"
                   >
-                    Disconnect
+                    {t('connect.disconnect')}
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/dashboard')}
                     className="btn-primary flex-1 rounded-xl px-4 py-3 text-sm font-bold"
                   >
-                    Continue to Dashboard
+                    {t('connect.continueToDashboard')}
                   </button>
                 </div>
               </>
@@ -165,7 +167,7 @@ const Connect = () => {
                       onClick={() => navigate('/dashboard')}
                       className="btn-primary mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold"
                     >
-                      Continue to Dashboard
+                      {t('connect.continueToDashboard')}
                     </button>
                   </>
                 )}
@@ -181,7 +183,7 @@ const Connect = () => {
               className="flex w-full items-center justify-between text-sm font-medium text-gray-400 hover:text-white transition-colors"
               aria-expanded={showAdvanced}
             >
-              <span>Watch-only: view an address without signing</span>
+              <span>{t('connect.watchOnly.toggle')}</span>
               {showAdvanced ? (
                 <ChevronUp className="w-4 h-4" />
               ) : (
@@ -195,7 +197,7 @@ const Connect = () => {
           {/* Network Selection */}
           <div className="mb-6 mt-4">
             <label className="block text-sm font-medium text-gray-400 mb-2">
-              Network
+              {t('connect.watchOnly.network')}
             </label>
             <div className="flex gap-2">
               <button
@@ -208,7 +210,7 @@ const Connect = () => {
                     : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
                 )}
               >
-                Mainnet
+                {t('connect.watchOnly.mainnet')}
               </button>
               <button
                 type="button"
@@ -220,7 +222,7 @@ const Connect = () => {
                     : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
                 )}
               >
-                Testnet
+                {t('connect.watchOnly.testnet')}
               </button>
             </div>
           </div>
@@ -231,7 +233,7 @@ const Connect = () => {
               htmlFor="stellar-address"
               className="block text-sm font-medium text-gray-400 mb-2"
             >
-              Stellar Address
+              {t('connect.watchOnly.addressLabel')}
             </label>
             <div className="relative">
               <input
@@ -241,7 +243,7 @@ const Connect = () => {
                 value={address}
                 onChange={handleInputChange}
                 onPaste={handlePaste}
-                placeholder="GABCDEFGHIJKLMNOPQRSTUVWXYZ..."
+                placeholder={t('connect.watchOnly.addressPlaceholder')}
                 className={clsx(
                   'w-full px-4 py-3 pr-12 rounded-lg border-2 focus:outline-none focus:ring-2 transition-all',
                   'bg-gray-950 text-white placeholder-gray-500',
@@ -268,14 +270,14 @@ const Connect = () => {
             {isValid && (
               <div className="mt-2 flex items-start gap-2 text-sm text-green-400">
                 <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                <span>Address is valid and exists on {selectedNetwork}</span>
+                <span>{t('connect.watchOnly.addressValid', { network: selectedNetwork })}</span>
               </div>
             )}
 
             {/* Helper Text */}
             {state === 'idle' && (
               <p className="mt-2 text-xs text-gray-500">
-                Enter a 56-character Stellar address (starts with G for Mainnet)
+                {t('connect.watchOnly.addressHelper')}
               </p>
             )}
           </div>
@@ -296,12 +298,12 @@ const Connect = () => {
             {isValidating ? (
               <>
                 <Spinner size="sm" />
-                <span>Validating...</span>
+                <span>{t('connect.watchOnly.validating')}</span>
               </>
             ) : (
               <>
                 <Wallet className="w-5 h-5" />
-                <span>View in Watch-Only Mode</span>
+                <span>{t('connect.watchOnly.viewButton')}</span>
               </>
             )}
           </button>

@@ -12,6 +12,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   useSettingsStore,
   DEFAULT_SETTINGS,
@@ -103,29 +104,18 @@ function ToggleRow({
   );
 }
 
+/** Maps each motion preference to its `settings.motion.options.*` locale key. */
 const MOTION_OPTIONS: ReadonlyArray<{
   value: MotionPreference;
-  label: string;
-  description: string;
+  key: 'system' | 'reduce' | 'noPreference';
 }> = [
-  {
-    value: 'system',
-    label: 'Match system',
-    description: 'Use whatever your operating system / browser is currently set to.',
-  },
-  {
-    value: 'reduce',
-    label: 'Always reduce',
-    description: 'Force quieter, calmer motion even if your system allows it.',
-  },
-  {
-    value: 'no-preference',
-    label: 'Never reduce',
-    description: 'Always play full motion, ignoring the OS reduced-motion setting.',
-  },
+  { value: 'system', key: 'system' },
+  { value: 'reduce', key: 'reduce' },
+  { value: 'no-preference', key: 'noPreference' },
 ];
 
 export default function Settings() {
+  const { t } = useTranslation();
   useDocumentTitle(ROUTE_TITLES.settings);
   const showNetworkBadge = useSettingsStore((s) => s.showNetworkBadge);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
@@ -162,21 +152,21 @@ export default function Settings() {
 
   const handleReset = () => {
     resetToDefaults();
-    toast.success('Settings reset', {
-      description: 'All preferences are back to their defaults.',
+    toast.success(t('settings.toasts.resetTitle'), {
+      description: t('settings.toasts.resetDescription'),
     });
   };
 
   const handleTestSound = () => {
     const played = playTestTone();
     if (!played) {
-      toast.error('Could not play test sound', {
-        description: 'Your browser may be blocking audio, or sound is disabled.',
+      toast.error(t('settings.toasts.testSoundErrorTitle'), {
+        description: t('settings.toasts.testSoundErrorDescription'),
       });
       return;
     }
-    toast.success('Played test sound', {
-      description: 'Enable / disable in the toggle above.',
+    toast.success(t('settings.toasts.testSoundSuccessTitle'), {
+      description: t('settings.toasts.testSoundSuccessDescription'),
       duration: 1800,
     });
   };
@@ -188,7 +178,7 @@ export default function Settings() {
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#22D3EE]">
-              Preferences
+              {t('settings.eyebrow')}
             </p>
             <h1 className="mt-2 flex items-center gap-3 text-3xl font-black text-white sm:text-4xl">
               <span
@@ -197,11 +187,10 @@ export default function Settings() {
               >
                 <SettingsIcon className="h-5 w-5" />
               </span>
-              Settings
+              {t('settings.title')}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-gray-400">
-              Tweak Xelma to your liking. All preferences are saved locally in this
-              browser and never sent to the server.
+              {t('settings.subtitle')}
             </p>
           </div>
 
@@ -216,7 +205,7 @@ export default function Settings() {
             data-testid="settings-reset"
           >
             <RefreshCw className="h-4 w-4" aria-hidden />
-            Reset to defaults
+            {t('settings.resetToDefaults')}
           </button>
         </div>
 
@@ -230,19 +219,21 @@ export default function Settings() {
           <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#22D3EE]/10 px-2 py-1 font-bold uppercase tracking-wide text-[#22D3EE]">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-              Auto-saved
+              {t('settings.status.autoSaved')}
             </span>
-            <span>Motion is currently {reduced ? 'reduced' : 'in full effect'}.</span>
+            <span>
+              {reduced ? t('settings.status.motionReduced') : t('settings.status.motionFull')}
+            </span>
             <span aria-hidden className="text-gray-700">·</span>
             <span>
-              System prefers-reduced-motion:{' '}
+              {t('settings.status.systemPreference')}{' '}
               <span className="font-semibold text-gray-300">
                 {systemPreference ? 'reduce' : 'no-preference'}
               </span>
             </span>
             <span aria-hidden className="text-gray-700">·</span>
             <span>
-              Override:{' '}
+              {t('settings.status.override')}{' '}
               <span className="font-semibold text-gray-300">{override}</span>
             </span>
           </div>
@@ -266,17 +257,17 @@ export default function Settings() {
                 id="settings-network-heading"
                 className="text-lg font-bold text-white"
               >
-                Network
+                {t('settings.network.title')}
               </h2>
               <p className="text-xs text-gray-500">
-                Decide whether Xelma shows a settlement-network badge in the navbar.
+                {t('settings.network.description')}
               </p>
             </div>
           </header>
 
           <ToggleRow
-            title="Show network badge"
-            description="Display a Mainnet / Testnet pill next to the wallet controls. Useful when juggling multiple Stellar deployments."
+            title={t('settings.network.toggleTitle')}
+            description={t('settings.network.toggleDescription')}
             icon={<Gauge className="h-5 w-5" />}
             checked={showNetworkBadge}
             onToggle={() => setShowNetworkBadge(!showNetworkBadge)}
@@ -285,19 +276,19 @@ export default function Settings() {
 
           <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-[#BEC7FE]/10 bg-[#0A0F1A]/40 p-4">
             <span className="text-xs font-bold uppercase tracking-wide text-gray-400">
-              Preview
+              {t('settings.network.preview')}
             </span>
             {showNetworkBadge ? (
               <NetworkBadge />
             ) : (
               <span className="text-xs italic text-gray-500">
-                Badge hidden by current preference.
+                {t('settings.network.badgeHidden')}
               </span>
             )}
             <span className="ml-auto text-xs text-gray-500">
               {showNetworkBadge
-                ? 'The badge appears next to the wallet controls in the navbar.'
-                : 'The badge is hidden — only your wallet controls show in the navbar.'}
+                ? t('settings.network.previewShown')
+                : t('settings.network.previewHidden')}
             </span>
           </div>
         </section>
@@ -317,17 +308,17 @@ export default function Settings() {
             </div>
             <div>
               <h2 id="settings-density-heading" className="text-lg font-bold text-white">
-                Dashboard density
+                {t('settings.density.title')}
               </h2>
               <p className="text-xs text-gray-500">
-                Choose between a comfortable or compact dashboard layout.
+                {t('settings.density.description')}
               </p>
             </div>
           </header>
 
           <ToggleRow
-            title="Compact dashboard"
-            description="Reduce padding and spacing on the dashboard, most noticeable on narrow phone screens."
+            title={t('settings.density.toggleTitle')}
+            description={t('settings.density.toggleDescription')}
             icon={<Rows3 className="h-5 w-5" />}
             checked={compactMode}
             onToggle={() => setCompactMode(!compactMode)}
@@ -353,17 +344,17 @@ export default function Settings() {
                 id="settings-sound-heading"
                 className="text-lg font-bold text-white"
               >
-                Sound
+                {t('settings.sound.title')}
               </h2>
               <p className="text-xs text-gray-500">
-                Master toggle for UI sound effects (round alerts, bet confirms, …).
+                {t('settings.sound.description')}
               </p>
             </div>
           </header>
 
           <ToggleRow
-            title="Enable sound effects"
-            description="When disabled, Xelma plays no audio no matter what individual round events fire. Sound is muted by default until you opt in."
+            title={t('settings.sound.toggleTitle')}
+            description={t('settings.sound.toggleDescription')}
             icon={<Bell className="h-5 w-5" />}
             checked={soundEnabled}
             onToggle={() => setSoundEnabled(!soundEnabled)}
@@ -372,8 +363,7 @@ export default function Settings() {
 
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#BEC7FE]/10 bg-[#0A0F1A]/40 p-4">
             <span className="text-xs text-gray-400">
-              Want to confirm what this sounds like? Press the test button — it plays
-              a short confirmation tone.
+              {t('settings.sound.testHint')}
             </span>
             <button
               type="button"
@@ -386,7 +376,7 @@ export default function Settings() {
               data-testid="settings-test-sound"
             >
               <Volume2 className="h-3.5 w-3.5" aria-hidden />
-              Test sound
+              {t('settings.sound.testButton')}
             </button>
           </div>
         </section>
@@ -409,18 +399,17 @@ export default function Settings() {
                 id="settings-streamer-heading"
                 className="text-lg font-bold text-white"
               >
-                Streamer mode
+                {t('settings.streamer.title')}
               </h2>
               <p className="text-xs text-gray-500">
-                Mirror of the public profile flag. Use this as a quick toggle without
-                opening the profile modal.
+                {t('settings.streamer.description')}
               </p>
             </div>
           </header>
 
           <ToggleRow
-            title="Streamer mode"
-            description="Highlight that you're a streamer on your public profile. This mirrors the toggle inside the Profile → Edit profile modal, so you don't need to dig into profile settings to flip it."
+            title={t('settings.streamer.toggleTitle')}
+            description={t('settings.streamer.toggleDescription')}
             icon={<Eye className="h-5 w-5" />}
             checked={streamerMode}
             onToggle={() => setStreamerMode(!streamerMode)}
@@ -446,17 +435,16 @@ export default function Settings() {
                 id="settings-motion-heading"
                 className="text-lg font-bold text-white"
               >
-                Motion
+                {t('settings.motion.title')}
               </h2>
               <p className="text-xs text-gray-500">
-                Override the browser / operating system <code>prefers-reduced-motion</code>{' '}
-                preference for Xelma.
+                <Trans i18nKey="settings.motion.description" components={{ code: <code /> }} />
               </p>
             </div>
           </header>
 
           <fieldset className="flex flex-col gap-3">
-            <legend className="sr-only">Motion preference</legend>
+            <legend className="sr-only">{t('settings.motion.legend')}</legend>
             {MOTION_OPTIONS.map((option, index) => {
               const isChecked = motionPreference === option.value;
               const inputId = `settings-motion-${index}`;
@@ -483,9 +471,9 @@ export default function Settings() {
                     className="mt-1 h-4 w-4 cursor-pointer accent-[#2C4BFD]"
                   />
                   <span className="flex flex-col">
-                    <span className="text-sm font-bold text-white">{option.label}</span>
+                    <span className="text-sm font-bold text-white">{t(`settings.motion.options.${option.key}.label`)}</span>
                     <span className="mt-1 text-xs leading-relaxed text-gray-400">
-                      {option.description}
+                      {t(`settings.motion.options.${option.key}.description`)}
                     </span>
                   </span>
                 </label>
@@ -494,26 +482,19 @@ export default function Settings() {
           </fieldset>
 
           <p className="mt-5 rounded-xl border border-[#BEC7FE]/10 bg-[#0A0F1A]/40 p-4 text-xs leading-relaxed text-gray-400">
-            <span className="font-semibold text-gray-200">Note:</span> Xelma already
-            honors the system setting globally via CSS.{' '}
-            {systemPreference ? (
-              <>
-                Your operating system is currently asking for{' '}
-                <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[11px] text-gray-200">
-                  reduce
-                </code>{' '}
-                motion.
-              </>
-            ) : (
-              <>
-                Your operating system is currently allowing{' '}
-                <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[11px] text-gray-200">
-                  no-preference
-                </code>{' '}
-                motion.
-              </>
-            )}{' '}
-            Use these controls only if you want to override that.
+            <span className="font-semibold text-gray-200">{t('settings.motion.noteLabel')}</span>{' '}
+            {t('settings.motion.noteIntro')}{' '}
+            <Trans
+              i18nKey={
+                systemPreference ? 'settings.motion.noteSystemReduce' : 'settings.motion.noteSystemAllow'
+              }
+              components={{
+                code: (
+                  <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[11px] text-gray-200" />
+                ),
+              }}
+            />{' '}
+            {t('settings.motion.noteOutro')}
           </p>
         </section>
 
@@ -536,10 +517,10 @@ export default function Settings() {
                   id="settings-dev-heading"
                   className="text-lg font-bold text-white"
                 >
-                  Developer
+                  {t('settings.developer.title')}
                 </h2>
                 <p className="text-xs text-gray-500">
-                  Inspect the on-chain configuration this build is connected to.
+                  {t('settings.developer.description')}
                 </p>
               </div>
             </header>
@@ -551,7 +532,7 @@ export default function Settings() {
               data-testid="settings-open-dev-drawer"
             >
               <Code className="h-4 w-4" aria-hidden />
-              View contract config
+              {t('settings.developer.viewConfig')}
             </button>
           </section>
         )}
@@ -563,11 +544,16 @@ export default function Settings() {
 
         {/* Footer note */}
         <p className="mt-2 text-center text-xs text-gray-500">
-          Preferences live in <code>localStorage</code> under{' '}
-          <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[11px] text-gray-300">
-            xelma-settings-v1
-          </code>
-          .
+          <Trans
+            i18nKey="settings.footer"
+            values={{ key: 'xelma-settings-v1' }}
+            components={{
+              code: <code />,
+              keyCode: (
+                <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[11px] text-gray-300" />
+              ),
+            }}
+          />
         </p>
       </div>
     </main>
