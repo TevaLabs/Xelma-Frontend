@@ -29,6 +29,7 @@ import {
   useSettingsStore,
   selectSoundEnabled,
   selectCompactMode,
+  selectDashboardMode,
 } from "../store/useSettingsStore";
 import {
   bindSoundPreference,
@@ -237,14 +238,11 @@ const Dashboard = () => {
   const [isEventLogOpen, setIsEventLogOpen] = useState(false);
   const timeoutRef = useRef<number | null>(null);
 
-  const [dashboardMode, setDashboardMode] = useState<DashboardMode>(() => {
-    const saved = localStorage.getItem('xelma_mode');
-    return saved === 'on-chain' ? 'on-chain' : 'practice';
-  });
+  const dashboardMode: DashboardMode = useSettingsStore(selectDashboardMode);
+  const setDashboardMode = useSettingsStore((s) => s.setDashboardMode);
 
   const handleModeChange = (newMode: DashboardMode) => {
     setDashboardMode(newMode);
-    localStorage.setItem('xelma_mode', newMode);
   };
 
   // Latest live price from the chart, held in a ref to avoid re-renders on every tick.
