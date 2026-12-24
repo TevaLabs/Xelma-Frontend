@@ -13,7 +13,7 @@ export default function PublicProfile() {
   const displayName = cleanHandle.charAt(0).toUpperCase() + cleanHandle.slice(1);
   useDocumentTitle(`@${cleanHandle}`);
 
-  const handleCopyUrl = async () => {
+  const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
@@ -22,6 +22,27 @@ export default function PublicProfile() {
     } catch {
       toast.error('Failed to copy URL');
     }
+  };
+
+  const handleCopyUrl = async () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `${displayName} (@${cleanHandle}) — Xelma`,
+          url: window.location.href,
+        });
+        return;
+      } catch (error) {
+        if (
+          (error instanceof DOMException || error instanceof Error) &&
+          error.name === 'AbortError'
+        ) {
+          return;
+        }
+      }
+    }
+
+    await copyToClipboard();
   };
 
   return (
