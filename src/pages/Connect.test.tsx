@@ -57,6 +57,13 @@ describe('Connect Page', () => {
   });
 
   describe('rendering', () => {
+    it('renders a main landmark with id="main-content"', () => {
+      render(<Connect />);
+      const main = screen.getByRole('main');
+      expect(main).toBeInTheDocument();
+      expect(main).toHaveAttribute('id', 'main-content');
+    });
+
     it('renders the Connect Wallet heading', () => {
       render(<Connect />);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Connect Wallet');

@@ -145,3 +145,39 @@ test.describe('Smoke Tests - Critical Routes', () => {
     await expect(backHomeLink).toHaveAttribute('href', '/');
   });
 });
+
+test.describe('Connect page landmark smoke', () => {
+  test('Connect page exposes main landmark, primary heading, and loads without page errors or real Freighter', async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err));
+
+    // Dismiss onboarding checklist without mocking Freighter so this smoke
+    // passes cleanly in environments with no wallet extension installed.
+    await page.addInitScript(() => {
+      window.localStorage.setItem('xelma_onboarding_dismissed', 'true');
+    });
+
+    await page.goto('/connect');
+    await page.waitForLoadState('networkidle');
+
+    // Verify page title
+    await expect(page).toHaveTitle(/Xelma/i);
+
+    // Verify semantic landmarks are present
+    const mainLandmark = page.getByRole('main');
+    await expect(mainLandmark).toBeVisible();
+    await expect(mainLandmark).toHaveAttribute('id', 'main-content');
+    await expect(page.getByRole('navigation').first()).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+
+    // Verify primary heading inside main landmark
+    const heading = mainLandmark.getByRole('heading', { level: 1 });
+    await expect(heading).toBeVisible();
+    await expect(heading).toContainText(/Connect Wallet/i);
+
+    // Verify no uncaught page errors occurred
+    expect(pageErrors).toEqual([]);
+  });
+});
