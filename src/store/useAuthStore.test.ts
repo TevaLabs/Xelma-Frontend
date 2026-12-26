@@ -31,16 +31,18 @@ describe('useAuthStore', () => {
       expect(state.isAuthenticated).toBe(true);
     });
 
-    it('persists JWT to localStorage', () => {
+    it('persists JWT to localStorage in the persist JSON format only', () => {
       const token = 'test-jwt-token-456';
       useAuthStore.getState().setJwt(token);
 
       // Zustand persist stores data in a specific format
       const stored = localStorage.getItem('xelma_jwt');
-      expect(stored).toContain(token); // Check that token is in the stored data
-      
+      expect(stored).not.toBe(token);
+
       const parsedStored = JSON.parse(stored!);
       expect(parsedStored.state.jwt).toBe(token);
+      expect(parsedStored.state.isAuthenticated).toBe(true);
+      expect(parsedStored.version).toBe(1);
     });
 
     it('overwrites previous JWT token', () => {
@@ -89,6 +91,7 @@ describe('useAuthStore', () => {
       expect(clearedStored).toBeTruthy();
       const parsedCleared = JSON.parse(clearedStored!);
       expect(parsedCleared.state.jwt).toBeNull();
+      expect(parsedCleared.state.isAuthenticated).toBe(false);
     });
 
     it('is idempotent - can be called multiple times safely', () => {
@@ -104,20 +107,68 @@ describe('useAuthStore', () => {
   });
 
   describe('persistence', () => {
-    it('restores JWT from localStorage on initialization', () => {
-      // Simulate persisted state
+    it('rehydrates a current-version persisted session', async () => {
       localStorage.setItem('xelma_jwt', JSON.stringify({
         state: { jwt: 'persisted-token', isAuthenticated: true },
-        version: 0,
+        version: 1,
       }));
 
-      // Since we can't easily test the actual persistence behavior in this test setup,
-      // we'll test that the store can handle persisted data correctly
-      useAuthStore.setState({ jwt: 'persisted-token', isAuthenticated: true });
-      
+      await useAuthStore.persist.rehydrate();
+
       const state = useAuthStore.getState();
       expect(state.jwt).toBe('persisted-token');
       expect(state.isAuthenticated).toBe(true);
+    });
+
+    it('migrates a version 0 JSON session and rewrites it as version 1', async () => {
+      localStorage.setItem('xelma_jwt', JSON.stringify({
+        state: { jwt: 'v0-token', isAuthenticated: true },
+        version: 0,
+      }));
+
+      await useAuthStore.persist.rehydrate();
+
+      expect(useAuthStore.getState().jwt).toBe('v0-token');
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+      const stored = JSON.parse(localStorage.getItem('xelma_jwt')!);
+      expect(stored.version).toBe(1);
+      expect(stored.state.jwt).toBe('v0-token');
+    });
+
+    it('migrates a legacy raw token and rewrites it in persist format', async () => {
+      localStorage.setItem('xelma_jwt', 'legacy-raw-token');
+
+      await useAuthStore.persist.rehydrate();
+
+      expect(useAuthStore.getState().jwt).toBe('legacy-raw-token');
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+      const stored = JSON.parse(localStorage.getItem('xelma_jwt')!);
+      expect(stored.version).toBe(1);
+      expect(stored.state).toEqual({ jwt: 'legacy-raw-token', isAuthenticated: true });
+    });
+
+    it('keeps a cleared session cleared after rehydration', async () => {
+      useAuthStore.getState().setJwt('test-token');
+      useAuthStore.getState().clearAuth();
+
+      await useAuthStore.persist.rehydrate();
+
+      expect(useAuthStore.getState().jwt).toBeNull();
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+
+    it('ignores storage read errors during rehydration', async () => {
+      const originalGetItem = localStorage.getItem;
+      localStorage.getItem = () => {
+        throw new Error('Storage unavailable');
+      };
+
+      try {
+        await useAuthStore.persist.rehydrate();
+        expect(useAuthStore.getState().jwt).toBeNull();
+      } finally {
+        localStorage.getItem = originalGetItem;
+      }
     });
   });
 
