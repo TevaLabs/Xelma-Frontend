@@ -7,6 +7,7 @@ import GlassCard from '../components/ui/GlassCard';
 import StatusPill from '../components/ui/StatusPill';
 import { useNetworkStats } from '../hooks/useNetworkStats';
 import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
+import { prefetchDashboard } from '../lib/routePrefetch';
 
 function useCountUp(target: number, durationMs = 1800) {
   const [value, setValue] = useState(0);
@@ -74,7 +75,13 @@ export default function Landing() {
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Link to="/dashboard" className="btn-primary rounded-xl px-8 py-4 text-base font-bold">
+            <Link
+              to="/dashboard"
+              className="btn-primary rounded-xl px-8 py-4 text-base font-bold"
+              onPointerEnter={prefetchDashboard}
+              onFocus={prefetchDashboard}
+              onTouchStart={prefetchDashboard}
+            >
               {t('landing.enterTerminal')}
             </Link>
             <a href="#how-it-works" className="btn-ghost rounded-xl px-8 py-4 text-base font-semibold">

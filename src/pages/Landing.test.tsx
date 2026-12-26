@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import Landing from './Landing';
@@ -18,6 +18,12 @@ vi.mock('../components/ModeCards', () => ({
 afterEach(async () => {
   await i18n.changeLanguage('en');
 });
+
+const prefetchMock = vi.hoisted(() => vi.fn());
+
+vi.mock('../lib/routePrefetch', () => ({
+  prefetchDashboard: prefetchMock,
+}));
 
 describe('Landing Page', () => {
   it('renders hero section with headline and subtitle', () => {
@@ -119,5 +125,52 @@ describe('Landing Page', () => {
     );
 
     expect(document.title).toBe(DEFAULT_DOCUMENT_TITLE);
+  });
+});
+
+describe('Landing Dashboard prefetch', () => {
+  const renderLanding = () =>
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+
+  it('prefetches the Dashboard chunk when the CTA is hovered', () => {
+    prefetchMock.mockClear();
+    renderLanding();
+    expect(prefetchMock).not.toHaveBeenCalled();
+
+    fireEvent.pointerEnter(screen.getByRole('link', { name: /enter prediction terminal/i }));
+
+    expect(prefetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefetches the Dashboard chunk when the CTA receives keyboard focus', () => {
+    prefetchMock.mockClear();
+    renderLanding();
+
+    fireEvent.focus(screen.getByRole('link', { name: /enter prediction terminal/i }));
+
+    expect(prefetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefetches the Dashboard chunk on touch', () => {
+    prefetchMock.mockClear();
+    renderLanding();
+
+    fireEvent.touchStart(screen.getByRole('link', { name: /enter prediction terminal/i }));
+
+    expect(prefetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not prefetch from the secondary CTA', () => {
+    prefetchMock.mockClear();
+    renderLanding();
+
+    fireEvent.pointerEnter(screen.getByRole('link', { name: /how it works/i }));
+    fireEvent.focus(screen.getByRole('link', { name: /how it works/i }));
+
+    expect(prefetchMock).not.toHaveBeenCalled();
   });
 });
