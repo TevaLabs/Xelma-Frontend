@@ -6,6 +6,7 @@ import { useWalletStore } from "../store/useWalletStore";
 import type { ProfileSettingsValues } from "../lib/profileApi";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { MODAL_OVERLAY, MODAL_CONTENT } from "../utils/motion";
+import { isPlainObject, readJson, writeJson } from "../utils/safeStorage";
 import IdenticonAvatar from "./IdenticonAvatar";
 import AvatarCropModal from "./AvatarCropModal";
 import { useSettingsStore } from "../store/useSettingsStore";
@@ -36,23 +37,14 @@ function isValidTwitterUrl(value: string) {
 }
 
 function readDraft(): Partial<ProfileSettingsValues> | null {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
-    return parsed as Partial<ProfileSettingsValues>;
-  } catch {
-    return null;
-  }
+  return readJson(
+    DRAFT_KEY,
+    (value): value is Partial<ProfileSettingsValues> => isPlainObject(value),
+  );
 }
 
 function writeDraft(draft: Partial<ProfileSettingsValues>) {
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // ignore
-  }
+  writeJson(DRAFT_KEY, draft);
 }
 
 function resolveInitial(
