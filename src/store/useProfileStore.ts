@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useAuthStore } from './useAuthStore';
 import { normalizeApiError } from '../lib/api';
+import { isPlainObject, readJson, writeJson } from '../utils/safeStorage';
 import {
   fetchProfile,
   updateProfile,
@@ -10,23 +11,14 @@ import {
 const LOCAL_CACHE_KEY = 'profile_settings_cache_v1';
 
 function readLocalCache(): ProfileSettingsValues | null {
-  try {
-    const raw = localStorage.getItem(LOCAL_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return parsed as ProfileSettingsValues;
-  } catch {
-    return null;
-  }
+  return readJson(
+    LOCAL_CACHE_KEY,
+    (value): value is ProfileSettingsValues => isPlainObject(value),
+  );
 }
 
 function writeLocalCache(data: ProfileSettingsValues) {
-  try {
-    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(data));
-  } catch {
-    // ignore
-  }
+  writeJson(LOCAL_CACHE_KEY, data);
 }
 
 interface ProfileState {
