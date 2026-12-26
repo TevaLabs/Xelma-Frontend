@@ -91,6 +91,14 @@ describe('useAuthStore', () => {
       expect(parsedCleared.state.jwt).toBeNull();
     });
 
+    it('clears the persisted profile draft', () => {
+      localStorage.setItem('profile_settings_draft_v1', JSON.stringify({ name: 'Ada' }));
+
+      useAuthStore.getState().clearAuth();
+
+      expect(localStorage.getItem('profile_settings_draft_v1')).toBeNull();
+    });
+
     it('is idempotent - can be called multiple times safely', () => {
       useAuthStore.getState().setJwt('test-token');
       useAuthStore.getState().clearAuth();

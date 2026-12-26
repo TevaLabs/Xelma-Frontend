@@ -31,6 +31,7 @@ const mockStore = {
 describe('ProfileSettingsModal accessibility', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    localStorage.clear();
     mockStore.profile = mockProfile;
     mockStore.isLoading = false;
     mockStore.error = null;
@@ -218,6 +219,25 @@ describe('ProfileSettingsModal accessibility', () => {
 
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('restores an in-progress draft within the same session', async () => {
+      localStorage.setItem(
+        'profile_settings_draft_v1',
+        JSON.stringify({
+          avatarUrl: null,
+          name: 'Draft User',
+          bio: 'Draft bio',
+          twitterLink: '',
+          streamerMode: false,
+        }),
+      );
+      mockStore.profile = null;
+
+      render(<ProfileSettingsModal onClose={vi.fn()} />);
+
+      const nameInput = await screen.findByLabelText('NAME');
+      expect(nameInput).toHaveValue('Draft User');
     });
 
     it('closes and resets the draft when the user discards changes', async () => {
