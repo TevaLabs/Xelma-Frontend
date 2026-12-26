@@ -90,6 +90,14 @@ describe('useWalletStore', () => {
     expect(clearAuth).toHaveBeenCalledTimes(1);
   });
 
+  it('disconnect removes the persisted profile draft', () => {
+    localStorage.setItem('profile_settings_draft_v1', JSON.stringify({ name: 'Ada' }));
+
+    useWalletStore.getState().disconnect();
+
+    expect(localStorage.getItem('profile_settings_draft_v1')).toBeNull();
+  });
+
   it('clearError removes error fields', () => {
     useWalletStore.setState({
       status: 'error',
