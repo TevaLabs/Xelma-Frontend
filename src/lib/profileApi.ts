@@ -1,12 +1,15 @@
-export type ProfileSettingsValues = {
-  avatarUrl: string | null;
-  name: string;
-  bio: string;
-  twitterLink: string;
-  streamerMode: boolean;
-};
-
+import { z } from 'zod';
 import { getApiBaseUrl } from './apiConfig';
+
+export const ProfileSettingsValuesSchema = z.object({
+  avatarUrl: z.string().nullable(),
+  name: z.string(),
+  bio: z.string(),
+  twitterLink: z.string(),
+  streamerMode: z.boolean(),
+});
+
+export type ProfileSettingsValues = z.infer<typeof ProfileSettingsValuesSchema>;
 
 const API_BASE = getApiBaseUrl();
 
