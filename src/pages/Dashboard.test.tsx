@@ -52,7 +52,12 @@ vi.mock('react-router-dom', () => ({
 import { useRoundStore } from '../store/useRoundStore';
 import { useWalletStore } from '../store/useWalletStore';
 import { predictionsApi, ApiError, educationApi, statsApi } from '../lib/api-client';
-import { useSettingsStore, DEFAULT_SETTINGS } from '../store/useSettingsStore';
+import {
+  useSettingsStore,
+  DEFAULT_SETTINGS,
+  LEGACY_DASHBOARD_MODE_KEY,
+  SETTINGS_STORAGE_KEY,
+} from '../store/useSettingsStore';
 import { bindSoundPreference, playRoundResolutionCue } from '../utils/audioController';
 import Dashboard from './Dashboard';
 
@@ -450,14 +455,28 @@ describe('Dashboard', () => {
       );
     });
 
-    it('persists selected mode in localStorage when switched', () => {
+    it('persists selected mode through the settings store when switched', () => {
       render(<Dashboard />);
 
       const onChainBtn = screen.getByTestId('mode-onchain-btn');
       fireEvent.click(onChainBtn);
 
-      expect(localStorage.getItem('xelma_mode')).toBe('on-chain');
+      expect(useSettingsStore.getState().dashboardMode).toBe('on-chain');
+      const persisted = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) as string);
+      expect(persisted.state.dashboardMode).toBe('on-chain');
       expect(onChainBtn).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('never writes the legacy xelma_mode localStorage key', () => {
+      render(<Dashboard />);
+      fireEvent.click(screen.getByTestId('mode-onchain-btn'));
+      expect(localStorage.getItem(LEGACY_DASHBOARD_MODE_KEY)).toBeNull();
+    });
+
+    it('renders the mode saved in the settings store', () => {
+      useSettingsStore.setState({ dashboardMode: 'on-chain' });
+      render(<Dashboard />);
+      expect(screen.getByTestId('mode-onchain-btn')).toHaveAttribute('aria-checked', 'true');
     });
 
     it('prompts wallet connection and remains in practice mode when clicking on-chain while disconnected', () => {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
+  LEGACY_DASHBOARD_MODE_KEY,
   SETTINGS_STORAGE_KEY,
   useSettingsStore,
 } from './useSettingsStore';
@@ -120,6 +121,75 @@ describe('useSettingsStore', () => {
       expect(state.soundEnabled).toBe(DEFAULT_SETTINGS.soundEnabled);
       expect(state.streamerMode).toBe(DEFAULT_SETTINGS.streamerMode);
       expect(state.motionPreference).toBe(DEFAULT_SETTINGS.motionPreference);
+    });
+
+    it('restores the default dashboard mode', () => {
+      useSettingsStore.getState().setDashboardMode('on-chain');
+      useSettingsStore.getState().resetToDefaults();
+      expect(useSettingsStore.getState().dashboardMode).toBe('practice');
+      expect(DEFAULT_SETTINGS.dashboardMode).toBe('practice');
+    });
+  });
+
+  describe('dashboardMode', () => {
+    const writeStore = (state: Record<string, unknown>) =>
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ state, version: 1 }));
+
+    it('defaults to practice and persists changes under the settings key', () => {
+      expect(useSettingsStore.getState().dashboardMode).toBe('practice');
+      useSettingsStore.getState().setDashboardMode('on-chain');
+      const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      expect(JSON.parse(raw as string).state.dashboardMode).toBe('on-chain');
+    });
+
+    it('rehydrates the saved mode on a simulated reload', async () => {
+      writeStore({ ...DEFAULT_SETTINGS, dashboardMode: 'on-chain' });
+      await useSettingsStore.persist.rehydrate();
+      expect(useSettingsStore.getState().dashboardMode).toBe('on-chain');
+    });
+
+    it('migrates the legacy xelma_mode key once and removes it', async () => {
+      // First load after upgrade: no settings blob yet, only the legacy key.
+      localStorage.removeItem(SETTINGS_STORAGE_KEY);
+      localStorage.setItem(LEGACY_DASHBOARD_MODE_KEY, 'on-chain');
+      await useSettingsStore.persist.rehydrate();
+
+      expect(useSettingsStore.getState().dashboardMode).toBe('on-chain');
+      expect(localStorage.getItem(LEGACY_DASHBOARD_MODE_KEY)).toBeNull();
+
+      // A second hydration has nothing left to migrate and keeps the value.
+      useSettingsStore.getState().setDashboardMode('practice');
+      await useSettingsStore.persist.rehydrate();
+      expect(useSettingsStore.getState().dashboardMode).toBe('practice');
+    });
+
+    it('migrates the legacy key when an older settings blob has no dashboardMode', async () => {
+      writeStore({ showNetworkBadge: false, soundEnabled: true });
+      localStorage.setItem(LEGACY_DASHBOARD_MODE_KEY, 'on-chain');
+      await useSettingsStore.persist.rehydrate();
+
+      const state = useSettingsStore.getState();
+      expect(state.dashboardMode).toBe('on-chain');
+      expect(state.showNetworkBadge).toBe(false);
+      expect(state.soundEnabled).toBe(true);
+    });
+
+    it('prefers a mode already saved in the store over the legacy key', async () => {
+      writeStore({ ...DEFAULT_SETTINGS, dashboardMode: 'practice' });
+      localStorage.setItem(LEGACY_DASHBOARD_MODE_KEY, 'on-chain');
+      await useSettingsStore.persist.rehydrate();
+
+      expect(useSettingsStore.getState().dashboardMode).toBe('practice');
+      expect(localStorage.getItem(LEGACY_DASHBOARD_MODE_KEY)).toBeNull();
+    });
+
+    it('ignores and removes an invalid legacy value', async () => {
+      localStorage.removeItem(SETTINGS_STORAGE_KEY);
+      localStorage.setItem(LEGACY_DASHBOARD_MODE_KEY, 'mainnet');
+      await useSettingsStore.persist.rehydrate();
+
+      expect(useSettingsStore.getState().dashboardMode).toBe('practice');
+      expect(localStorage.getItem(LEGACY_DASHBOARD_MODE_KEY)).toBeNull();
     });
   });
 

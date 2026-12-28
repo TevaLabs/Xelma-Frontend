@@ -10,6 +10,38 @@ import { persist, createJSONStorage } from 'zustand/middleware';
  */
 export type MotionPreference = 'system' | 'reduce' | 'no-preference';
 
+/**
+ * Dashboard trading mode. `practice` uses virtual XLM with no on-chain risk;
+ * `on-chain` places real predictions. Mirrors `DashboardMode` in `ModeToggle`.
+ */
+export type DashboardModePreference = 'practice' | 'on-chain';
+
+/**
+ * Pre-store localStorage key the Dashboard used to write the mode to directly.
+ * Read once on hydration, migrated into the store, then removed.
+ */
+export const LEGACY_DASHBOARD_MODE_KEY = 'xelma_mode';
+
+function isDashboardModePreference(value: unknown): value is DashboardModePreference {
+  return value === 'practice' || value === 'on-chain';
+}
+
+/**
+ * Read the legacy `xelma_mode` value and delete the key so the migration
+ * only ever runs once. Returns `null` when the key is absent or invalid.
+ */
+function takeLegacyDashboardMode(): DashboardModePreference | null {
+  try {
+    const raw = localStorage.getItem(LEGACY_DASHBOARD_MODE_KEY);
+    if (raw === null) return null;
+    localStorage.removeItem(LEGACY_DASHBOARD_MODE_KEY);
+    return isDashboardModePreference(raw) ? raw : null;
+  } catch {
+    // Storage unavailable (private mode, SSR): nothing to migrate.
+    return null;
+  }
+}
+
 export interface SettingsState {
   /** Whether to render the "Testnet / Mainnet" badge in the global navbar. */
   showNetworkBadge: boolean;
@@ -34,11 +66,14 @@ export interface SettingsState {
    * Shared by the Dashboard and Settings toggles so they stay in sync.
    */
   compactMode: boolean;
+  /** Dashboard trading mode, shared with reset-to-defaults. */
+  dashboardMode: DashboardModePreference;
   setShowNetworkBadge: (value: boolean) => void;
   setSoundEnabled: (value: boolean) => void;
   setStreamerMode: (value: boolean) => void;
   setMotionPreference: (value: MotionPreference) => void;
   setCompactMode: (value: boolean) => void;
+  setDashboardMode: (value: DashboardModePreference) => void;
   resetToDefaults: () => void;
 }
 
@@ -51,6 +86,7 @@ export const DEFAULT_SETTINGS: Omit<
   | 'setStreamerMode'
   | 'setMotionPreference'
   | 'setCompactMode'
+  | 'setDashboardMode'
   | 'resetToDefaults'
 > = {
   showNetworkBadge: true,
@@ -58,6 +94,7 @@ export const DEFAULT_SETTINGS: Omit<
   streamerMode: false,
   motionPreference: 'system',
   compactMode: false,
+  dashboardMode: 'practice',
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -69,6 +106,7 @@ export const useSettingsStore = create<SettingsState>()(
       setStreamerMode: (value) => set({ streamerMode: value }),
       setMotionPreference: (value) => set({ motionPreference: value }),
       setCompactMode: (value) => set({ compactMode: value }),
+      setDashboardMode: (value) => set({ dashboardMode: value }),
       resetToDefaults: () => set({ ...DEFAULT_SETTINGS }),
     }),
     {
@@ -82,7 +120,19 @@ export const useSettingsStore = create<SettingsState>()(
         streamerMode: state.streamerMode,
         motionPreference: state.motionPreference,
         compactMode: state.compactMode,
+        dashboardMode: state.dashboardMode,
       }),
+      // One-time migration of the legacy `xelma_mode` key. A mode already
+      // saved in the store wins; the legacy key is removed either way.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<SettingsState>;
+        const merged: SettingsState = { ...current, ...saved };
+        const legacy = takeLegacyDashboardMode();
+        if (!isDashboardModePreference(saved.dashboardMode)) {
+          merged.dashboardMode = legacy ?? current.dashboardMode;
+        }
+        return merged;
+      },
     },
   ),
 );
@@ -95,3 +145,4 @@ export const selectSoundEnabled = (s: SettingsState) => s.soundEnabled;
 export const selectStreamerMode = (s: SettingsState) => s.streamerMode;
 export const selectMotionPreference = (s: SettingsState) => s.motionPreference;
 export const selectCompactMode = (s: SettingsState) => s.compactMode;
+export const selectDashboardMode = (s: SettingsState) => s.dashboardMode;
