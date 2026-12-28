@@ -4,6 +4,7 @@ import { normalizeApiError } from '../lib/api';
 import {
   fetchProfile,
   updateProfile,
+  ProfileSettingsValuesSchema,
   type ProfileSettingsValues,
 } from '../lib/profileApi';
 
@@ -13,9 +14,13 @@ function readLocalCache(): ProfileSettingsValues | null {
   try {
     const raw = localStorage.getItem(LOCAL_CACHE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return parsed as ProfileSettingsValues;
+    const parsed: unknown = JSON.parse(raw);
+    const result = ProfileSettingsValuesSchema.safeParse(parsed);
+    if (!result.success) {
+      localStorage.removeItem(LOCAL_CACHE_KEY);
+      return null;
+    }
+    return result.data;
   } catch {
     return null;
   }

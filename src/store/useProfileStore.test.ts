@@ -14,26 +14,24 @@ vi.mock('./useAuthStore', () => ({
   },
 }));
 
-// Mock the profile API
-vi.mock('../lib/profileApi', () => ({
-  fetchProfile: vi.fn(),
-  updateProfile: vi.fn(),
-}));
+// Mock the profile API, but keep the real cache schema for validation
+vi.mock('../lib/profileApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/profileApi')>();
+  return {
+    ...actual,
+    fetchProfile: vi.fn(),
+    updateProfile: vi.fn(),
+  };
+});
 
 import { fetchProfile, updateProfile } from '../lib/profileApi';
 
 const mockProfile: ProfileSettingsValues = {
-  username: 'testuser',
-  email: 'test@example.com',
-  notifications: {
-    roundStart: true,
-    roundEnd: false,
-    predictions: true,
-  },
-  privacy: {
-    showInLeaderboard: true,
-    shareStats: false,
-  },
+  avatarUrl: null,
+  name: 'testuser',
+  bio: 'Test bio',
+  twitterLink: 'https://x.com/testuser',
+  streamerMode: false,
 };
 
 describe('useProfileStore', () => {
@@ -179,7 +177,7 @@ describe('useProfileStore', () => {
   describe('saveProfile', () => {
     const updatedProfile: ProfileSettingsValues = {
       ...mockProfile,
-      username: 'updateduser',
+      name: 'updateduser',
     };
 
     describe('when not authenticated', () => {
@@ -234,7 +232,7 @@ describe('useProfileStore', () => {
       });
 
       it('handles API returning different data than sent', async () => {
-        const serverResponse = { ...updatedProfile, username: 'server-modified' };
+        const serverResponse = { ...updatedProfile, name: 'server-modified' };
         vi.mocked(updateProfile).mockResolvedValue(serverResponse);
 
         const result = await useProfileStore.getState().saveProfile(updatedProfile);
@@ -309,6 +307,55 @@ describe('useProfileStore', () => {
 
       expect(useProfileStore.getState().profile).toBeNull();
     });
+
+    it('ignores cached data with invalid field types and discards it', async () => {
+      localStorage.setItem(
+        'profile_settings_cache_v1',
+        JSON.stringify({ ...mockProfile, name: 123, streamerMode: 'yes' }),
+      );
+
+      mockAuthStore.jwt = null;
+      await useProfileStore.getState().loadProfile();
+
+      expect(useProfileStore.getState().profile).toBeNull();
+      expect(localStorage.getItem('profile_settings_cache_v1')).toBeNull();
+    });
+
+    it('ignores partial cached data and discards it', async () => {
+      localStorage.setItem(
+        'profile_settings_cache_v1',
+        JSON.stringify({ name: 'Only Name' }),
+      );
+
+      mockAuthStore.jwt = null;
+      await useProfileStore.getState().loadProfile();
+
+      expect(useProfileStore.getState().profile).toBeNull();
+      expect(localStorage.getItem('profile_settings_cache_v1')).toBeNull();
+    });
+
+    it('ignores legacy cached shape and falls back to API', async () => {
+      localStorage.setItem(
+        'profile_settings_cache_v1',
+        JSON.stringify({ username: 'old', email: 'old@example.com' }),
+      );
+      mockAuthStore.jwt = 'valid-jwt-token';
+      vi.mocked(fetchProfile).mockRejectedValue(new Error('Offline'));
+
+      await useProfileStore.getState().loadProfile();
+
+      expect(useProfileStore.getState().profile).toBeNull();
+      expect(localStorage.getItem('profile_settings_cache_v1')).toBeNull();
+    });
+
+    it('hydrates from a valid cached profile', async () => {
+      localStorage.setItem('profile_settings_cache_v1', JSON.stringify(mockProfile));
+
+      mockAuthStore.jwt = null;
+      await useProfileStore.getState().loadProfile();
+
+      expect(useProfileStore.getState().profile).toEqual(mockProfile);
+    });
   });
 
   describe('concurrent operations', () => {
@@ -318,7 +365,7 @@ describe('useProfileStore', () => {
 
     const updatedProfile: ProfileSettingsValues = {
       ...mockProfile,
-      username: 'updateduser',
+      name: 'updateduser',
     };
 
     it('handles concurrent load operations', async () => {
