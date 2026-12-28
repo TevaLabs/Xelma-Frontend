@@ -5,16 +5,26 @@ import { isPlainObject, readJson, writeJson } from '../utils/safeStorage';
 import {
   fetchProfile,
   updateProfile,
+  ProfileSettingsValuesSchema,
   type ProfileSettingsValues,
 } from '../lib/profileApi';
 
 const LOCAL_CACHE_KEY = 'profile_settings_cache_v1';
 
 function readLocalCache(): ProfileSettingsValues | null {
-  return readJson(
-    LOCAL_CACHE_KEY,
-    (value): value is ProfileSettingsValues => isPlainObject(value),
-  );
+  try {
+    const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    const result = ProfileSettingsValuesSchema.safeParse(parsed);
+    if (!result.success) {
+      localStorage.removeItem(LOCAL_CACHE_KEY);
+      return null;
+    }
+    return result.data;
+  } catch {
+    return null;
+  }
 }
 
 function writeLocalCache(data: ProfileSettingsValues) {
