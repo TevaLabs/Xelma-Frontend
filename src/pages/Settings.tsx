@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   CheckCircle2,
@@ -24,6 +24,7 @@ import {
 } from '../utils/audioController';
 import NetworkBadge from '../components/NetworkBadge';
 import DevSettingsDrawer from '../components/DevSettingsDrawer';
+import ResetSettingsDialog from '../components/ResetSettingsDialog';
 import { SHOW_DEV_SETTINGS } from '../lib/stellarConfig';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useDocumentTitle, ROUTE_TITLES } from '../hooks/useDocumentTitle';
@@ -141,6 +142,8 @@ export default function Settings() {
   const resetToDefaults = useSettingsStore((s) => s.resetToDefaults);
 
   const [isDevDrawerOpen, setIsDevDrawerOpen] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const resetOpenerRef = useRef<HTMLElement | null>(null);
 
   const { reduced, systemPreference, override } = useReducedMotion();
 
@@ -165,6 +168,17 @@ export default function Settings() {
     toast.success('Settings reset', {
       description: 'All preferences are back to their defaults.',
     });
+  };
+
+  // Resetting asks first: it wipes the sound and streamer preferences in one click.
+  const requestReset = (event: React.MouseEvent<HTMLElement>) => {
+    resetOpenerRef.current = event.currentTarget;
+    setIsResetConfirmOpen(true);
+  };
+
+  const handleConfirmReset = () => {
+    setIsResetConfirmOpen(false);
+    handleReset();
   };
 
   const handleTestSound = () => {
@@ -207,7 +221,7 @@ export default function Settings() {
 
           <button
             type="button"
-            onClick={handleReset}
+            onClick={requestReset}
             disabled={!hasChanged}
             className={cx(
               'btn-ghost inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-bold',
@@ -559,6 +573,13 @@ export default function Settings() {
         <DevSettingsDrawer
           isOpen={isDevDrawerOpen}
           onClose={() => setIsDevDrawerOpen(false)}
+        />
+
+        <ResetSettingsDialog
+          open={isResetConfirmOpen}
+          onCancel={() => setIsResetConfirmOpen(false)}
+          onConfirm={handleConfirmReset}
+          returnFocusRef={resetOpenerRef}
         />
 
         {/* Footer note */}
