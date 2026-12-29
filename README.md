@@ -410,3 +410,12 @@ Currently, two official React Fast Refresh plugins are available:
 - [`@vitejs/plugin-react-swc`](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) (SWC)
 
 This project uses `@vitejs/plugin-react`.
+
+## Route prefetching
+
+The Dashboard route is lazy-loaded. The Landing page's call to action prefetches its chunk
+when it is hovered, touched or focused, using `prefetchDashboard()` from
+`src/lib/routePrefetch.ts`. `App.tsx` builds its `lazy()` Dashboard from the same
+`loadDashboardPage()`, so the chunk is requested once. The import stays dynamic, so
+`vite build` still emits a separate Dashboard chunk. Add other routes to `routePrefetch.ts`
+the same way.

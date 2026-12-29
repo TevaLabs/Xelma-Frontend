@@ -140,6 +140,7 @@ describe('<Settings />', () => {
     fireEvent.click(screen.getByTestId('settings-toggle-streamer'));
 
     fireEvent.click(screen.getByTestId('settings-reset'));
+    fireEvent.click(screen.getByTestId('settings-reset-confirm'));
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith(
@@ -180,5 +181,107 @@ describe('<Settings />', () => {
   it('sets document.title for the Settings route', () => {
     renderSettings();
     expect(document.title).toBe('Settings — Xelma');
+  });
+});
+
+describe('Settings reset confirmation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    useSettingsStore.persist.clearStorage();
+    resetStore();
+  });
+
+  afterEach(() => cleanup());
+
+  /** Changes two settings so there is something to reset, then clicks Reset. */
+  function openResetDialog() {
+    renderSettings();
+    fireEvent.click(screen.getByTestId('settings-toggle-sound'));
+    fireEvent.click(screen.getByTestId('settings-toggle-streamer'));
+    const resetButton = screen.getByTestId('settings-reset');
+    fireEvent.click(resetButton);
+    return resetButton;
+  }
+
+  it('asks for confirmation instead of resetting straight away', async () => {
+    const { toast } = await import('sonner');
+    openResetDialog();
+
+    expect(screen.getByRole('dialog', { name: /reset all settings/i })).toBeInTheDocument();
+    expect(useSettingsStore.getState().soundEnabled).toBe(true);
+    expect(useSettingsStore.getState().streamerMode).toBe(true);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('puts focus on Cancel when the dialog opens', async () => {
+    openResetDialog();
+    await waitFor(() => expect(screen.getByTestId('settings-reset-cancel')).toHaveFocus());
+  });
+
+  it('keeps every setting when the dialog is cancelled and restores focus', async () => {
+    const { toast } = await import('sonner');
+    const resetButton = openResetDialog();
+
+    fireEvent.click(screen.getByTestId('settings-reset-cancel'));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(useSettingsStore.getState().soundEnabled).toBe(true);
+    expect(useSettingsStore.getState().streamerMode).toBe(true);
+    expect(toast.success).not.toHaveBeenCalled();
+    await waitFor(() => expect(resetButton).toHaveFocus());
+  });
+
+  it('cancels on Escape without changing anything and restores focus', async () => {
+    const { toast } = await import('sonner');
+    const resetButton = openResetDialog();
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(useSettingsStore.getState().soundEnabled).toBe(true);
+    expect(toast.success).not.toHaveBeenCalled();
+    await waitFor(() => expect(resetButton).toHaveFocus());
+  });
+
+  it('resets every setting only after the user confirms', async () => {
+    const { toast } = await import('sonner');
+    openResetDialog();
+
+    fireEvent.click(screen.getByTestId('settings-reset-confirm'));
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(
+        'Settings reset',
+        expect.objectContaining({ description: expect.any(String) }),
+      );
+    });
+    const state = useSettingsStore.getState();
+    expect(state.soundEnabled).toBe(DEFAULT_SETTINGS.soundEnabled);
+    expect(state.streamerMode).toBe(DEFAULT_SETTINGS.streamerMode);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('does not leave focus on the document body after confirming', async () => {
+    openResetDialog();
+
+    fireEvent.click(screen.getByTestId('settings-reset-confirm'));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+
+  it('keeps keyboard focus inside the dialog', async () => {
+    openResetDialog();
+    const cancel = screen.getByTestId('settings-reset-cancel');
+    const confirm = screen.getByTestId('settings-reset-confirm');
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    confirm.focus();
+    fireEvent.keyDown(confirm, { key: 'Tab' });
+    expect(cancel).toHaveFocus();
+
+    fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true });
+    expect(confirm).toHaveFocus();
   });
 });
