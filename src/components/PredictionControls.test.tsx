@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import '../i18n';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import PredictionControls from './PredictionControls';
 

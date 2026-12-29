@@ -117,6 +117,17 @@ const fr = {
     joinCTA: 'Rejoindre le tournoi',
     ctaDisabledHint: 'Le mode tournoi est lancé après le mainnet. Connectez votre portefeuille pour être notifié.',
   },
+  notFound: {
+    signalLost: 'Signal perdu',
+    unknownRoute: 'Route inconnue',
+    title: "Ce chemin n'existe pas",
+    description:
+      "La route vers laquelle vous avez navigué n'a pas de destination dans le terminal de prédiction. Elle a peut-être été déplacée ou n'a jamais existé.",
+    tipLabel: 'Conseil :',
+    tip: 'Retournez au tableau de bord pour parcourir les manches et les groupes actifs.',
+    backHome: "Retour à l'accueil",
+    openTerminal: 'Ouvrir le terminal',
+  },
   predictionHelp: {
     ariaLabel: 'Aide : règles Legend et Précision',
     ariaClose: 'Fermer l\'aide de prédiction',
@@ -131,7 +142,6 @@ const fr = {
     legendDescription:
       'Legend est un mode optionnel à haute récompense où vous prédisez le prix cible exact pour un bonus.',
   },
-  testFallback: 'Test de repli',
 };
 
 export default fr;

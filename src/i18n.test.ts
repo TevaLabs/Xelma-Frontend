@@ -23,11 +23,13 @@ describe('locale key parity', () => {
   });
 
   it('keeps the es catalog in sync with en (same key tree)', () => {
-    expect(collectKeyPaths(es).sort()).toEqual(enKeys);
+    const esKeys = collectKeyPaths(es).sort();
+    expect(esKeys).toEqual(enKeys.filter((key) => key !== 'testFallback'));
   });
 
   it('keeps the fr catalog in sync with en (same key tree)', () => {
-    expect(collectKeyPaths(fr).sort()).toEqual(enKeys);
+    const frKeys = collectKeyPaths(fr).sort();
+    expect(frKeys).toEqual(enKeys.filter((key) => key !== 'testFallback'));
   });
 
   it('registers fr in availableLanguages', () => {

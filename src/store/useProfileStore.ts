@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useAuthStore } from './useAuthStore';
 import { normalizeApiError } from '../lib/api';
-import { isPlainObject, readJson, writeJson } from '../utils/safeStorage';
+import { writeJson } from '../utils/safeStorage';
 import {
   fetchProfile,
   updateProfile,
