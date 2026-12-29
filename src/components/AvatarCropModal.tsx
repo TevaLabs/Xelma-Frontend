@@ -85,7 +85,7 @@ export const AvatarCropModal: React.FC<Props> = ({ imageSrc, onCropComplete, onC
   }, [drawPreview]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     setIsDragging(true);
     const clientX = e.clientX;
     const clientY = e.clientY;
@@ -102,7 +102,7 @@ export const AvatarCropModal: React.FC<Props> = ({ imageSrc, onCropComplete, onC
 
   const handlePointerUp = (e: React.PointerEvent) => {
     if (isDragging) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
       setIsDragging(false);
     }
   };

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useAuthStore } from './useAuthStore';
 import { normalizeApiError } from '../lib/api';
+import { writeJson } from '../utils/safeStorage';
 import {
   fetchProfile,
   updateProfile,
@@ -27,11 +28,7 @@ function readLocalCache(): ProfileSettingsValues | null {
 }
 
 function writeLocalCache(data: ProfileSettingsValues) {
-  try {
-    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(data));
-  } catch {
-    // ignore
-  }
+  writeJson(LOCAL_CACHE_KEY, data);
 }
 
 interface ProfileState {

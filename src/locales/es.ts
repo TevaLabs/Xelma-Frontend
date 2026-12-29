@@ -141,7 +141,6 @@ const es = {
       connectRequired: 'Conecta tu cartera para cambiar al modo En cadena',
     },
   },
-  testFallback: 'Prueba de respaldo',
 };
 
 export default es;
