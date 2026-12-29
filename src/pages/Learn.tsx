@@ -35,7 +35,19 @@ const LearnPage = () => {
             }
 
             if (tipResult.status === 'fulfilled') {
-                setTip(tipResult.value);
+                // #1165: the tip endpoint is documented as `Tip | null`, but an
+                // empty-array response (`[]`, seen when there's no tip for the
+                // day on some backend configs) is truthy and has no `.content`,
+                // so it would reach TipCard and throw instead of falling back
+                // to the empty state. Treat anything that isn't a well-formed
+                // Tip object as "no tip".
+                const value = tipResult.value;
+                const isValidTip =
+                    value !== null &&
+                    typeof value === 'object' &&
+                    !Array.isArray(value) &&
+                    typeof (value as Tip).content === 'string';
+                setTip(isValidTip ? (value as Tip) : null);
             } else {
                 const err = normalizeApiError(tipResult.reason, "Failed to fetch tip");
                 console.debug("Failed to fetch tip", { message: err.message, status: err.status, code: err.code });
