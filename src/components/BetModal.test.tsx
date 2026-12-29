@@ -1,5 +1,6 @@
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import '../i18n';
 import BetModal from './BetModal';
 import type { PredictionData } from './BetModal';
 
