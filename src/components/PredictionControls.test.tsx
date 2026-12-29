@@ -261,6 +261,53 @@ describe('PredictionControls', () => {
     expect(onPrediction).not.toHaveBeenCalled();
   });
 
+  it('disables signing controls and explains why in watch-only mode, even though the wallet is "connected" (#1176)', () => {
+    const onPrediction = vi.fn();
+
+    render(
+      <PredictionControls
+        isWalletConnected={true}
+        isWatchOnly={true}
+        isRoundActive={true}
+        walletBalance="100.00 XLM"
+        onPrediction={onPrediction}
+      />
+    );
+
+    expect(screen.getByRole('spinbutton', { name: /Stake Amount/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /UP/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /DOWN/i })).toBeDisabled();
+    expect(screen.getByText(/watch-only mode.*connect a signing wallet.*freighter/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /UP/i }));
+    expect(onPrediction).not.toHaveBeenCalled();
+  });
+
+  it('enables signing controls once watch-only mode is off, with the same wallet connected (#1176)', () => {
+    const onPrediction = vi.fn();
+
+    render(
+      <PredictionControls
+        isWalletConnected={true}
+        isWatchOnly={false}
+        isRoundActive={true}
+        walletBalance="100.00 XLM"
+        onPrediction={onPrediction}
+      />
+    );
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Stake Amount/i }), {
+      target: { value: '10' },
+    });
+
+    expect(screen.getByRole('button', { name: /UP/i })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /DOWN/i })).not.toBeDisabled();
+    expect(screen.queryByText(/watch-only mode/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /UP/i }));
+    expect(onPrediction).toHaveBeenCalledTimes(1);
+  });
+
   describe('Stake Presets (25% / 50% / Max)', () => {
     it('calculates and populates stake input correctly for 25%, 50%, and Max presets', () => {
       render(

@@ -48,6 +48,8 @@ export interface PredictionData {
 
 export interface PredictionControlsProps {
   isWalletConnected?: boolean;
+  /** Viewing an address in watch-only mode (no signing capability). */
+  isWatchOnly?: boolean;
   isRoundActive?: boolean;
   /** Wallet/session connecting (e.g. Freighter flow). */
   isConnecting?: boolean;
@@ -73,6 +75,7 @@ function validateExactPrice(value: string): string | null {
 
 export function PredictionControls({
   isWalletConnected = false,
+  isWatchOnly = false,
   isRoundActive = true,
   isConnecting = false,
   isSubmittingPrediction = false,
@@ -96,7 +99,7 @@ export function PredictionControls({
   const isSubmitting = isSubmittingPrediction || isSubmittingInternal;
 
   const isDisabled =
-    !isWalletConnected || !isRoundActive || isConnecting || isSubmitting;
+    !isWalletConnected || isWatchOnly || !isRoundActive || isConnecting || isSubmitting;
   const availableBalance = parseBalance(walletBalance);
   const arePresetsDisabled = isDisabled || !isWalletConnected || availableBalance <= 0;
 
@@ -336,7 +339,10 @@ export function PredictionControls({
       {isDisabled && !isConnecting && !isSubmitting && (
         <div className="prediction-card__disabled-message">
           {!isWalletConnected && <p>Connect your wallet to make predictions</p>}
-          {isWalletConnected && !isRoundActive && <p>This round is not active</p>}
+          {isWalletConnected && isWatchOnly && (
+            <p>Viewing in watch-only mode. Connect a signing wallet (Freighter) to make predictions.</p>
+          )}
+          {isWalletConnected && !isWatchOnly && !isRoundActive && <p>This round is not active</p>}
         </div>
       )}
     </>

@@ -1,5 +1,6 @@
 import { X, Sparkles } from 'lucide-react';
 import { useState, useCallback } from 'react';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import './NewsRibbon.css';
 
 export interface NewsItem {
@@ -37,6 +38,7 @@ function wasDismissedToday() {
 
 export function NewsRibbon({ newsItems = DEFAULT_NEWS, onClose }: NewsRibbonProps) {
   const [dismissed, setDismissed] = useState(wasDismissedToday);
+  const { reduced } = useReducedMotion();
 
   const handleDismiss = useCallback(() => {
     setDismissed(true);
@@ -62,7 +64,7 @@ export function NewsRibbon({ newsItems = DEFAULT_NEWS, onClose }: NewsRibbonProp
           <Sparkles size={18} />
         </span>
         <div className="news-ribbon__track">
-          <div className="news-ribbon__scroll">
+          <div className={`news-ribbon__scroll${reduced ? ' news-ribbon__scroll--paused' : ''}`}>
             {[...newsItems, ...newsItems].map((item, index) => (
               <span key={`${item.id}-${index}`} className="news-ribbon__message">
                 {item.text}
