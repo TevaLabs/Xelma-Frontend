@@ -36,6 +36,10 @@ describe('routePrefetch', () => {
     });
     const { prefetchDashboard, loadDashboardPage } = await import('./routePrefetch');
     expect(() => prefetchDashboard()).not.toThrow();
-    await expect(loadDashboardPage()).rejects.toThrow('chunk failed');
+    // Vitest wraps errors thrown inside a mock factory, so the original chunk
+    // error is kept on `cause`.
+    await expect(loadDashboardPage()).rejects.toMatchObject({
+      cause: expect.objectContaining({ message: 'chunk failed' }),
+    });
   });
 });
