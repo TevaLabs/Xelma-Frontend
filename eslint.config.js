@@ -20,6 +20,7 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
       'react-hooks/set-state-in-effect': 'off',
     },
   },
