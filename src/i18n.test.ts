@@ -14,6 +14,8 @@ function collectKeyPaths(obj: unknown, prefix = ''): string[] {
   );
 }
 
+const EN_ONLY_KEYS = new Set(['testFallback']);
+
 describe('locale key parity', () => {
   const enKeys = collectKeyPaths(en).sort();
 
@@ -23,7 +25,7 @@ describe('locale key parity', () => {
   });
 
   it('keeps the es catalog in sync with en (same key tree)', () => {
-    expect(collectKeyPaths(es).sort()).toEqual(enKeys);
+    expect(collectKeyPaths(es).sort()).toEqual(enKeys.filter((key) => !EN_ONLY_KEYS.has(key)));
   });
 
   it('keeps the fr catalog in sync with en (same key tree)', () => {

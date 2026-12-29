@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import '../i18n';
 
 // Mock global fetch (return empty JSON by default for component mount effects)
 global.fetch = vi.fn().mockResolvedValue({
@@ -10,6 +11,9 @@ global.fetch = vi.fn().mockResolvedValue({
 
 // jsdom does not implement scrollIntoView (used by ChatSidebar)
 Element.prototype.scrollIntoView = vi.fn();
+
+Element.prototype.setPointerCapture = vi.fn();
+Element.prototype.releasePointerCapture = vi.fn();
 
 // Required by lightweight-charts / fancy-canvas in jsdom
 Object.defineProperty(window, 'matchMedia', {

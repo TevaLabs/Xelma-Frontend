@@ -2,8 +2,9 @@ import '@testing-library/jest-dom';
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './i18n';
+import i18n from './i18n';
 
 // The routing contract under test only needs the router shell and NotFound.
 // Mock the app chrome so an unknown path renders deterministically in jsdom.
@@ -43,6 +44,9 @@ function renderAt(path: string) {
 }
 
 describe('App catch-all routing', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
   it('renders NotFound for an unmatched path via the single catch-all', async () => {
     renderAt('/definitely-not-a-route');
 
@@ -65,10 +69,23 @@ describe('App catch-all routing', () => {
     expect(screen.getByTestId('profile-handle')).toHaveTextContent('@alice');
   });
 
-  it('keeps the skip link pointed at the main landmark', () => {
+  it('keeps the skip link pointed at the main landmark', async () => {
     renderAt('/definitely-not-a-route');
 
-    expect(screen.getByRole('link', { name: /skip to main content/i })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /skip to main content/i })).toHaveAttribute(
+      'href',
+      '#main-content',
+    );
+  });
+
+  it('updates the skip link text when the locale changes', async () => {
+    renderAt('/');
+
+    expect(await screen.findByRole('link', { name: /skip to main content/i })).toBeInTheDocument();
+
+    await i18n.changeLanguage('es');
+
+    expect(await screen.findByRole('link', { name: /saltar al contenido principal/i })).toHaveAttribute(
       'href',
       '#main-content',
     );

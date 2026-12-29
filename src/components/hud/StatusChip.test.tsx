@@ -9,7 +9,7 @@ describe('StatusChip', () => {
     it.each(statuses)('renders %s status with appropriate styles', (status) => {
       render(<StatusChip label="Test" status={status} />);
 
-      const chip = screen.getByText('Test').closest('div');
+      const chip = screen.getByText('TEST').closest('div');
       expect(chip).toBeInTheDocument();
     });
 

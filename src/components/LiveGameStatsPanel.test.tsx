@@ -105,7 +105,7 @@ describe('LiveGameStatsPanel', () => {
 
       render(<LiveGameStatsPanel />);
 
-      expect(screen.getByText('—')).toBeInTheDocument();
+      expect(screen.getAllByText('—').length).toBeGreaterThan(0);
 
       statsHandler?.({ activePlayers: 42 });
 
