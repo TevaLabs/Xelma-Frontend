@@ -13,7 +13,10 @@ import RouteFallback from './components/RouteFallback';
 import LazyBoundary from './components/LazyBoundary';
 import ErrorBoundary from './components/ErrorBoundary';
 import { OfflineBanner } from './components/OfflineBanner';
+import { ApiUrlBanner, logApiUrlMisconfigOnce } from './components/ApiUrlBanner';
 import Footer from './components/Footer';
+
+logApiUrlMisconfigOnce();
 import OnboardingChecklist from './components/OnboardingChecklist';
 const Dashboard = lazy(loadDashboardPage);
 const Leaderboard = lazy(() => import(/* webpackChunkName: "leaderboard" */ './components/Leaderboard'));
@@ -40,6 +43,7 @@ function App() {
         Skip to main content
       </a>
       <OfflineBanner />
+      <ApiUrlBanner />
       <RouteProgressBar />
       <Navbar />
       <CommandPalette />

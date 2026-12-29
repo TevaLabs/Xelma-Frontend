@@ -144,6 +144,28 @@ describe('TxStatusTimeline', () => {
     expect(link).toHaveAttribute('href', 'https://stellarexpert.org/tx/0123456789abcdef');
   });
 
+  it('announces claim/transaction success in an assertive-safe polite live region (#1171)', () => {
+    render(
+      <TxStatusTimeline
+        step="success"
+        txHash="abc"
+        successTitle="Rewards Claimed!"
+        successMessage="Your pending winnings have been claimed on-chain."
+      />,
+    );
+
+    const region = screen.getByRole('status');
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toHaveAttribute('aria-atomic', 'true');
+    expect(region).toHaveTextContent('Rewards Claimed!');
+    expect(region).toHaveTextContent('Your pending winnings have been claimed on-chain.');
+  });
+
+  it('renders only one live region on success, with no duplicate announcement', () => {
+    render(<TxStatusTimeline step="success" txHash="abc" successTitle="Rewards Claimed!" />);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+
   it('renders the Done button when onDone is provided', () => {
     const onDone = vi.fn();
     render(<TxStatusTimeline step="success" txHash="abc" onDone={onDone} />);
