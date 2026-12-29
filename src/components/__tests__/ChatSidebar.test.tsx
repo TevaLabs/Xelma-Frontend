@@ -28,6 +28,74 @@ vi.mock('../../hooks/useConnectionStatus', () => ({
   })),
 }));
 
+// jsdom has no layout metrics, so the real useVirtualizer would render zero
+// rows. Stub only the surface ChatSidebar uses, driven by the count it passes,
+// so virtualisation can be asserted deterministically (issue #1146).
+const scrollToIndex = vi.fn();
+
+const { useVirtualizerMock } = vi.hoisted(() => ({
+  useVirtualizerMock: vi.fn(),
+}));
+
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: useVirtualizerMock,
+}));
+
+/** Renders every row of the requested count (content assertions). */
+function mockVirtualizerAllRows() {
+  useVirtualizerMock.mockImplementation((opts: { count: number }) => {
+    const { count } = opts;
+    return {
+      getVirtualItems: () =>
+        Array.from({ length: count }, (_, index) => ({
+          index,
+          start: index * 76,
+          size: 76,
+          key: `virtual-${index}`,
+        })),
+      getTotalSize: () => count * 76,
+      scrollToIndex,
+      measureElement: vi.fn(),
+    };
+  });
+}
+
+/** Renders only the trailing window of rows, mimicking a real virtualizer. */
+function mockVirtualizerWindow(size = 12) {
+  useVirtualizerMock.mockImplementation((opts: { count: number }) => {
+    const { count } = opts;
+    const startIndex = Math.max(0, count - size);
+    return {
+      getVirtualItems: () =>
+        Array.from({ length: Math.min(count, size) }, (_, i) => {
+          const index = startIndex + i;
+          return { index, start: index * 76, size: 76, key: `virtual-${index}` };
+        }),
+      getTotalSize: () => count * 76,
+      scrollToIndex,
+      measureElement: vi.fn(),
+    };
+  });
+}
+
+// Install a working default so suites that render messages behave predictably.
+mockVirtualizerAllRows();
+
+/** Seeds the REST history endpoint with `count` messages. */
+function seedHistory(count: number) {
+  const data = Array.from({ length: count }, (_, i) => ({
+    id: `m-${i}`,
+    username: `user${i}`,
+    content: `Message number ${i}`,
+    createdAt: new Date(Date.UTC(2024, 0, 1, 0, 0, i)).toISOString(),
+  }));
+  (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+    ok: true,
+    json: async () => data,
+  });
+  return data;
+}
+
 // Drive a Zustand state change through React's commit + effect flush using
 // the async form of `act` so React 19 does not log "An update to ChatSidebar
 // inside a test was not wrapped in act(...)" warnings.
@@ -283,5 +351,108 @@ describe('ChatSidebar — empty-state illustration (#446)', () => {
     const emptyStateTitle = screen.getByText(/no connection/i);
     const emojiPattern = /\p{Extended_Pictographic}/u;
     expect(emojiPattern.test(emptyStateTitle.parentElement?.textContent ?? '')).toBe(false);
+  });
+});
+
+describe('ChatSidebar — virtualized message history (#1146)', () => {
+  const connectedStatus = {
+    status: 'connected' as const,
+    isConnected: true,
+    isConnecting: false,
+    isReconnecting: false,
+    isDisconnected: false,
+  };
+
+  let chatListener:
+    | ((msg: { id: string; username: string; content: string; createdAt: string }) => void)
+    | undefined;
+
+  beforeEach(() => {
+    chatListener = undefined;
+    useVirtualizerMock.mockReset();
+    mockVirtualizerAllRows();
+    scrollToIndex.mockClear();
+    vi.mocked(useConnectionStatus).mockReturnValue(connectedStatus);
+    (
+      socketService.onChatMessage as ReturnType<typeof vi.fn>
+    ).mockImplementation((cb: typeof chatListener) => {
+      chatListener = cb;
+      return () => {};
+    });
+  });
+
+  afterEach(() => {
+    vi.mocked(useConnectionStatus).mockReturnValue(connectedStatus);
+  });
+
+  it('hands the full history to the virtualizer while mounting only a window of rows', async () => {
+    seedHistory(1000);
+    mockVirtualizerWindow(12);
+
+    render(<ChatSidebar />);
+
+    await waitFor(() => expect(screen.getAllByTestId('chat-message')).toHaveLength(12));
+
+    // The whole history is virtualised...
+    const counts = useVirtualizerMock.mock.calls.map(
+      (call) => (call[0] as { count: number }).count,
+    );
+    expect(counts).toContain(1000);
+
+    // ...but the DOM only holds the trailing window, not all 1000 rows.
+    expect(screen.getAllByTestId('chat-message').length).toBeLessThan(1000);
+  });
+
+  it('sticks to the bottom when sending a message (new send scrolls into view)', async () => {
+    seedHistory(3);
+
+    render(<ChatSidebar />);
+    await waitFor(() => expect(screen.getAllByTestId('chat-message')).toHaveLength(3));
+
+    scrollToIndex.mockClear();
+
+    const textarea = screen.getByLabelText('Message input') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'hello world' } });
+    fireEvent.click(screen.getByLabelText('Send message'));
+
+    expect(socketService.sendChat).toHaveBeenCalledWith({ content: 'hello world' });
+    expect(textarea.value).toBe('');
+
+    // The server echoes the sent message back over the socket.
+    await act(async () => {
+      chatListener?.({
+        id: 'm-new',
+        username: 'me',
+        content: 'hello world',
+        createdAt: new Date().toISOString(),
+      });
+    });
+
+    await waitFor(() => expect(screen.getAllByTestId('chat-message')).toHaveLength(4));
+
+    // The newest message (index 3 of 4) is scrolled into view.
+    expect(scrollToIndex).toHaveBeenCalledWith(3, { align: 'end' });
+  });
+
+  it('keeps the virtualized history visible while offline and blocks sending', async () => {
+    seedHistory(3);
+    vi.mocked(useConnectionStatus).mockReturnValue({
+      status: 'disconnected',
+      isConnected: false,
+      isConnecting: false,
+      isReconnecting: false,
+      isDisconnected: true,
+    });
+
+    render(<ChatSidebar />);
+
+    await waitFor(() => expect(screen.getAllByTestId('chat-message')).toHaveLength(3));
+
+    expect(screen.getByText(/chat is offline/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Message input')).toBeDisabled();
+
+    fireEvent.click(screen.getByLabelText('Send message'));
+
+    expect(socketService.sendChat).not.toHaveBeenCalled();
   });
 });
