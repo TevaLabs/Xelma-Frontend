@@ -24,6 +24,9 @@ const openWithShortcut = () =>
 const selectedOption = () =>
   screen.getAllByRole('option').find((option) => option.getAttribute('aria-selected') === 'true');
 
+/** The route's own label text, excluding the "current" badge appended for the active route. */
+const labelOf = (option: HTMLElement) => option.querySelector('.font-medium')?.textContent;
+
 describe('CommandPalette keyboard navigation (#940)', () => {
   it('opens with Ctrl+K and focuses the search input', async () => {
     renderPalette();
@@ -127,5 +130,127 @@ describe('CommandPalette keyboard navigation (#940)', () => {
 
     expect(screen.getByTestId('location')).toHaveTextContent('/dashboard');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('CommandPalette filter edge cases (#1179)', () => {
+  it('shows all routes in their original order for an empty query', () => {
+    renderPalette();
+    openWithShortcut();
+
+    const options = screen.getAllByRole('option');
+    expect(options.map(labelOf)).toEqual([
+      'Dashboard',
+      'Leaderboard',
+      'Learn',
+      'Connect',
+      'Profile',
+      'Pools',
+    ]);
+  });
+
+  it('matches case-insensitively', () => {
+    renderPalette();
+    openWithShortcut();
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'DASH' } });
+
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('Dashboard');
+  });
+
+  it('matches a substring anywhere in the label, not just as a prefix', () => {
+    renderPalette();
+    openWithShortcut();
+
+    // "board" only occurs mid/end of "Dashboard" and "Leaderboard".
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'board' } });
+
+    const options = screen.getAllByRole('option');
+    expect(options.map(labelOf)).toEqual(['Dashboard', 'Leaderboard']);
+  });
+
+  it('preserves the original route order among multiple matches, not alphabetical or best-match order', () => {
+    renderPalette();
+    openWithShortcut();
+
+    // "o" matches several routes; the original routes array order is
+    // Dashboard, Leaderboard, Learn, Connect, Profile, Pools.
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'o' } });
+
+    const options = screen.getAllByRole('option');
+    expect(options.map(labelOf)).toEqual([
+      'Dashboard',
+      'Leaderboard',
+      'Connect',
+      'Profile',
+      'Pools',
+    ]);
+  });
+
+  it('resets the selected index to the first match whenever the query changes', () => {
+    renderPalette();
+    openWithShortcut();
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    expect(selectedOption()).toHaveTextContent('Leaderboard');
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'pool' } });
+
+    expect(selectedOption()).toHaveTextContent('Pools');
+  });
+
+  it('restores the full, correctly ordered route list when the query is cleared back to empty', () => {
+    renderPalette();
+    openWithShortcut();
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'pool' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } });
+
+    const options = screen.getAllByRole('option');
+    expect(options.map(labelOf)).toEqual([
+      'Dashboard',
+      'Leaderboard',
+      'Learn',
+      'Connect',
+      'Profile',
+      'Pools',
+    ]);
+  });
+
+  it('keeps arrow-key and Enter selection working within a filtered, multi-match list', () => {
+    renderPalette();
+    openWithShortcut();
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'o' } });
+    expect(screen.getAllByRole('option')).toHaveLength(5);
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    expect(selectedOption()).toHaveTextContent('Connect');
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/connect');
+  });
+
+  it('keeps combobox/listbox/option roles and aria-selected unchanged while filtering', () => {
+    renderPalette();
+    openWithShortcut();
+
+    const combobox = screen.getByRole('combobox');
+    expect(combobox).toHaveAttribute('aria-expanded', 'true');
+    expect(combobox).toHaveAttribute('aria-controls', 'command-palette-listbox');
+
+    fireEvent.change(combobox, { target: { value: 'pool' } });
+
+    expect(screen.getByRole('listbox', { name: 'Routes' })).toBeInTheDocument();
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    expect(combobox).toHaveAttribute('aria-activedescendant', 'command-palette-option-0');
   });
 });

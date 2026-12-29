@@ -178,6 +178,62 @@ vi.mock('../components/education/TipCard', () => ({
 import Dashboard from '../pages/Dashboard';
 
 // ═══════════════════════════════════════════════════════════
+// Profile page mocks (mirrors src/pages/Profile.test.tsx)
+// ═══════════════════════════════════════════════════════════
+
+const mockProfile = {
+  avatarUrl: null,
+  name: 'TestUser',
+  bio: 'Test bio',
+  twitterLink: '',
+  streamerMode: false,
+};
+
+const mockProfileStoreState = {
+  profile: mockProfile,
+  isLoading: false,
+  error: null as string | null,
+  loadProfile: vi.fn(),
+};
+
+vi.mock('../store/useProfileStore', () => ({
+  useProfileStore: Object.assign(
+    vi.fn((selector: unknown) => {
+      if (typeof selector === 'function') {
+        return (selector as (s: typeof mockProfileStoreState) => unknown)(mockProfileStoreState);
+      }
+      return mockProfileStoreState;
+    }),
+    { getState: () => mockProfileStoreState },
+  ),
+}));
+
+vi.mock('../components/ProfileSettingsModal', () => ({
+  default: () => null,
+}));
+
+import Profile from '../pages/Profile';
+
+// ═══════════════════════════════════════════════════════════
+// Settings page mocks (mirrors src/pages/Settings.test.tsx)
+// ═══════════════════════════════════════════════════════════
+
+vi.mock('../utils/audioController', () => ({
+  bindSoundPreference: vi.fn(),
+  clearSoundPreferenceBinding: vi.fn(),
+  playTestTone: vi.fn(() => true),
+}));
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+import Settings from '../pages/Settings';
+
+// ═══════════════════════════════════════════════════════════
 // Helpers
 // ═══════════════════════════════════════════════════════════
 
@@ -315,6 +371,50 @@ describe('Accessibility Smoke Tests', () => {
       );
 
       await assertNoSeriousViolations(container, 'Dashboard page', 'critical');
+    });
+  });
+
+  describe('Profile Page', () => {
+    it('has no serious axe-core violations', async () => {
+      const { container } = render(
+        <MemoryRouter>
+          <Profile />
+        </MemoryRouter>,
+      );
+
+      await assertNoSeriousViolations(container, 'Profile page', 'serious');
+    });
+
+    it('has no critical axe-core violations', async () => {
+      const { container } = render(
+        <MemoryRouter>
+          <Profile />
+        </MemoryRouter>,
+      );
+
+      await assertNoSeriousViolations(container, 'Profile page', 'critical');
+    });
+  });
+
+  describe('Settings Page', () => {
+    it('has no serious axe-core violations', async () => {
+      const { container } = render(
+        <MemoryRouter>
+          <Settings />
+        </MemoryRouter>,
+      );
+
+      await assertNoSeriousViolations(container, 'Settings page', 'serious');
+    });
+
+    it('has no critical axe-core violations', async () => {
+      const { container } = render(
+        <MemoryRouter>
+          <Settings />
+        </MemoryRouter>,
+      );
+
+      await assertNoSeriousViolations(container, 'Settings page', 'critical');
     });
   });
 });
