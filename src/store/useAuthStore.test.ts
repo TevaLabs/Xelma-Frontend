@@ -104,17 +104,15 @@ describe('useAuthStore', () => {
   });
 
   describe('persistence', () => {
-    it('restores JWT from localStorage on initialization', () => {
-      // Simulate persisted state
+    it('rehydrates JWT and authentication state from localStorage', async () => {
+      useAuthStore.setState({ jwt: null, isAuthenticated: false });
       localStorage.setItem('xelma_jwt', JSON.stringify({
         state: { jwt: 'persisted-token', isAuthenticated: true },
         version: 0,
       }));
 
-      // Since we can't easily test the actual persistence behavior in this test setup,
-      // we'll test that the store can handle persisted data correctly
-      useAuthStore.setState({ jwt: 'persisted-token', isAuthenticated: true });
-      
+      await useAuthStore.persist.rehydrate();
+
       const state = useAuthStore.getState();
       expect(state.jwt).toBe('persisted-token');
       expect(state.isAuthenticated).toBe(true);
