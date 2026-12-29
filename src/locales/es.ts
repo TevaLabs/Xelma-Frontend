@@ -141,6 +141,40 @@ const es = {
       connectRequired: 'Conecta tu cartera para cambiar al modo En cadena',
     },
   },
+  leaderboard: {
+    title: 'Clasificación',
+    loading: 'Cargando clasificación...',
+    timeRangeFilter: 'Filtro de rango de tiempo',
+    filters: {
+      all: 'todo',
+      daily: 'diario',
+      weekly: 'semanal',
+      monthly: 'mensual',
+    },
+    podiumAriaLabel: 'Podio de los tres mejores de la clasificación',
+    rankedListAriaLabel: 'Lista clasificada',
+    columns: {
+      rank: 'Posición',
+      player: 'Jugador',
+      score: 'Puntuación',
+    },
+    sortByRank: 'Ordenar por posición',
+    sortByScore: 'Ordenar por puntuación',
+    walletSummary: {
+      heading: 'Resumen de cartera actual',
+      rank: 'Posición #{{rank}}',
+      unranked: 'Sin clasificar',
+      unrankedSubtitle: 'Las predicciones te colocarán en la clasificación.',
+      rankedHint: 'Sigue haciendo predicciones precisas para subir en la clasificación.',
+      unrankedHint:
+        'Tu cartera conectada aún no aparece en la clasificación. Sigue jugando para obtener una posición.',
+      fallbackWallet: 'Tu cartera',
+    },
+    emptyState: {
+      title: 'Aún no hay datos de clasificación',
+      message: 'Sé el primero en hacer una predicción y reclamar el primer lugar.',
+    },
+  },
   testFallback: 'Prueba de respaldo',
 };
 

@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter, useSearchParams } from 'react-router-dom';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import '../i18n';
+import i18n from '../i18n';
 import Leaderboard from './Leaderboard';
 import { leaderboardApi, type LeaderboardEntry } from '../lib/api-client';
 import { useWalletStore } from '../store/useWalletStore';
@@ -366,5 +368,99 @@ describe('Leaderboard wallet sticky row', () => {
 
     await waitFor(() => expect(screen.getByRole('tablist')).toBeInTheDocument());
     expect(screen.queryByText('Current wallet summary')).not.toBeInTheDocument();
+  });
+});
+
+describe('Leaderboard internationalization & column sorting', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    setWalletState();
+    mockVirtualizerWithAllRows();
+    vi.mocked(leaderboardApi.getLeaderboard).mockResolvedValue(LEADERBOARD_FIXTURE);
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('renders English column headers by default', async () => {
+    renderLeaderboard();
+
+    expect(await screen.findByText('Dave')).toBeInTheDocument();
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.map((h) => h.textContent)).toEqual(['Rank', 'Player', 'Score']);
+  });
+
+  it('renders Spanish headers when locale is switched to es', async () => {
+    await i18n.changeLanguage('es');
+    renderLeaderboard();
+
+    expect(await screen.findByText('Dave')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Clasificación');
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.map((h) => h.textContent)).toEqual(['Posición', 'Jugador', 'Puntuación']);
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent)).toEqual(['todo', 'diario', 'semanal', 'mensual']);
+  });
+
+  it('sorts ranked list by Rank and Score when column headers are clicked', async () => {
+    renderLeaderboard();
+
+    expect(await screen.findByText('Dave')).toBeInTheDocument();
+    const list = screen.getByLabelText('Leaderboard ranked list');
+
+    // Default order: rank ascending (Dave #4, Eve #5, Frank #6)
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Dave'),
+      expect.stringContaining('Eve'),
+      expect.stringContaining('Frank'),
+    ]);
+
+    // Click Rank header to toggle descending (Frank #6, Eve #5, Dave #4)
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by rank' }));
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Frank'),
+      expect.stringContaining('Eve'),
+      expect.stringContaining('Dave'),
+    ]);
+
+    // Click Score header to sort descending by score (Dave 2.40K, Eve 900, Frank 300)
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by score' }));
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Dave'),
+      expect.stringContaining('Eve'),
+      expect.stringContaining('Frank'),
+    ]);
+
+    // Click Score header again to sort ascending by score (Frank 300, Eve 900, Dave 2.40K)
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by score' }));
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Frank'),
+      expect.stringContaining('Eve'),
+      expect.stringContaining('Dave'),
+    ]);
+  });
+
+  it('keeps Rank and Score sorting working in Spanish locale', async () => {
+    await i18n.changeLanguage('es');
+    renderLeaderboard();
+
+    expect(await screen.findByText('Dave')).toBeInTheDocument();
+    const list = screen.getByLabelText('Lista clasificada');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ordenar por posición' }));
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Frank'),
+      expect.stringContaining('Eve'),
+      expect.stringContaining('Dave'),
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ordenar por puntuación' }));
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Dave'),
+      expect.stringContaining('Eve'),
+      expect.stringContaining('Frank'),
+    ]);
   });
 });
