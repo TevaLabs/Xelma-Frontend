@@ -62,13 +62,11 @@ describe('OnboardingChecklist dismiss persistence', () => {
     expect(screen.queryByRole('heading', { name: /welcome to xelma/i })).not.toBeInTheDocument();
   });
 
-  it('dismisses when a checklist step link is clicked', () => {
+  it('does not mark a step complete or dismiss the checklist merely because its link is opened', () => {
     renderChecklist();
-
     fireEvent.click(screen.getByText('Connect Wallet'));
-
-    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('true');
-    expect(screen.queryByRole('heading', { name: /welcome to xelma/i })).not.toBeInTheDocument();
+    expect(localStorage.getItem(ONBOARDING_KEY)).toBeNull();
+    expect(screen.getByRole('heading', { name: /welcome to xelma/i })).toBeInTheDocument();
   });
 
   it('stays dismissed after a remount', () => {
