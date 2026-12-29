@@ -23,7 +23,9 @@ describe('locale key parity', () => {
   });
 
   it('keeps the es catalog in sync with en (same key tree)', () => {
-    expect(collectKeyPaths(es).sort()).toEqual(enKeys);
+    // testFallback is intentionally en-only so the Landing fallback test can
+    // exercise i18next's fallbackLng (see locales/locale-parity.test.ts).
+    expect(collectKeyPaths(es).sort()).toEqual(enKeys.filter((key) => key !== 'testFallback'));
   });
 
   it('keeps the fr catalog in sync with en (same key tree)', () => {

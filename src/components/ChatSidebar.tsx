@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageCircle, WifiOff } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { socketService } from "../lib/socket";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
 import { useFocusTrap } from "../hooks/useFocusTrap";
@@ -107,8 +108,10 @@ interface ChatSidebarProps {
 }
 
 export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
+  const [sendError, setSendError] = useState<string | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [onlineCount] = useState(16);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -215,6 +218,14 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
   const handleSendMessage = () => {
     if (!inputValue.trim() || !isConnected || inputValue.length > MAX_MESSAGE_LENGTH) return;
 
+    // The connection hook can lag behind the raw socket; keep the draft and
+    // surface a translated error instead of silently dropping the message.
+    if (!socketService.isConnected()) {
+      setSendError(t('chat.errors.sendFailed'));
+      return;
+    }
+    setSendError(null);
+
     // Emit chat:send to the server instead of pushing to local state.
     // The server will broadcast chat:message back to all clients in the
     // channel (including the sender), which the listener above will handle.
@@ -251,7 +262,7 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
         ref={mobileToggleRef}
         className={`md:hidden fixed right-4 bottom-24 w-14 h-14 btn-primary border-none rounded-full flex items-center justify-center cursor-pointer z-70 ${TRANSFORM_TRANSITION} hover:scale-105`}
         onClick={toggleMobile}
-        aria-label="Toggle chat sidebar"
+        aria-label={t('chat.toggleSidebar')}
         aria-expanded={isMobileOpen}
       >
         <svg
@@ -287,7 +298,7 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
         ref={sidebarRef}
         role={isMobileOpen ? "dialog" : "complementary"}
         aria-modal={isMobileOpen ? "true" : undefined}
-        aria-label="Live chat"
+        aria-label={t('chat.ariaLabel')}
         className={`chat-sidebar fixed flex flex-col z-60 border-r ${TRANSFORM_TRANSITION}
         bg-[#0A0F1A] border-t border-b border-glass/20 rounded-none
         
@@ -304,10 +315,14 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
           <div className="flex items-center gap-2.5">
             <ChatIcon />
             <h2 className="font-['DM_Sans'] font-semibold text-xl text-white">
-              Live Chat
+              {t('chat.title')}
             </h2>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-white">
+          <div
+            className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-white"
+            aria-label={t('chat.onlineCount', { count: onlineCount })}
+            title={t('chat.onlineCount', { count: onlineCount })}
+          >
             <span className="status-dot status-dot-live" />
             <span className="font-['DM_Sans'] font-semibold text-sm">
               {onlineCount}
@@ -329,11 +344,9 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
                   <ChatOfflineIllustration size={80} />
                 )
               }
-              title={isConnected ? "No messages yet" : "No connection"}
+              title={isConnected ? t('chat.empty.title') : t('chat.offline.title')}
               description={
-                isConnected
-                  ? "Be the first to say something in the chat."
-                  : "Reconnect to see and send messages."
+                isConnected ? t('chat.empty.description') : t('chat.offline.description')
               }
               className="min-h-[160px] border-none bg-transparent backdrop-blur-none"
             />
@@ -373,7 +386,7 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
               role="status"
             >
               <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-              Chat is offline - messages cannot be sent
+              {t('chat.offline.banner')}
             </div>
           )}
           <div className="flex items-end gap-2 p-2 bg-white/5 border border-white/10 rounded-xl">
@@ -384,12 +397,15 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
               className={`flex-1 border-none bg-transparent outline-none font-['DM_Sans'] text-sm text-white placeholder-gray-500 resize-none overflow-y-auto py-2 min-h-[36px] max-h-[120px] ${
                 !isConnected ? 'opacity-50' : ''
               }`}
-              placeholder={isConnected ? "Type a message..." : "Chat offline..."}
+              placeholder={isConnected ? t('chat.placeholder') : t('chat.placeholderOffline')}
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
+              onChange={(e) => {
+                setInputValue(e.target.value);
+                if (sendError) setSendError(null);
+              }}
               onKeyDown={handleKeyPress}
               disabled={!isConnected}
-              aria-label="Message input"
+              aria-label={t('chat.messageInput')}
             />
             <button
               className={`btn-primary flex items-center justify-center min-w-[36px] w-9 h-9 p-0 rounded-lg shrink-0 ${
@@ -397,15 +413,20 @@ export function ChatSidebar({ showNewsRibbon = true }: ChatSidebarProps) {
               }`}
               disabled={!isConnected || inputValue.length > MAX_MESSAGE_LENGTH}
               onClick={handleSendMessage}
-              aria-label="Send message"
+              aria-label={t('chat.send')}
             >
               <SendIcon />
             </button>
           </div>
           <div className="flex items-center justify-between mt-1.5 px-1">
+            {sendError && inputValue.length <= MAX_MESSAGE_LENGTH && (
+              <span className="text-xs text-red-400" role="alert">
+                {sendError}
+              </span>
+            )}
             {inputValue.length > MAX_MESSAGE_LENGTH && (
               <span className="text-xs text-red-400">
-                Message too long (max {MAX_MESSAGE_LENGTH} characters)
+                {t('chat.errors.tooLong', { max: MAX_MESSAGE_LENGTH })}
               </span>
             )}
             <span className={`text-xs ml-auto ${
