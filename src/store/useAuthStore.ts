@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { clearProfileDraft } from '../utils/profileDraft';
 
 const JWT_KEY = 'xelma_jwt';
 
@@ -25,6 +26,7 @@ export const useAuthStore = create<AuthState>()(
 
       clearAuth: () => {
         localStorage.removeItem(JWT_KEY);
+        clearProfileDraft();
         set({ jwt: null, isAuthenticated: false });
       },
     }),

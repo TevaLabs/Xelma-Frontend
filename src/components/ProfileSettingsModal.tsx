@@ -6,6 +6,7 @@ import { useWalletStore } from "../store/useWalletStore";
 import type { ProfileSettingsValues } from "../lib/profileApi";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { MODAL_OVERLAY, MODAL_CONTENT } from "../utils/motion";
+import { PROFILE_DRAFT_KEY } from "../utils/profileDraft";
 import IdenticonAvatar from "./IdenticonAvatar";
 import AvatarCropModal from "./AvatarCropModal";
 import { useSettingsStore } from "../store/useSettingsStore";
@@ -16,7 +17,6 @@ type Props = {
 };
 
 const BIO_MAX = 100;
-const DRAFT_KEY = "profile_settings_draft_v1";
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
@@ -37,7 +37,7 @@ function isValidTwitterUrl(value: string) {
 
 function readDraft(): Partial<ProfileSettingsValues> | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
+    const raw = localStorage.getItem(PROFILE_DRAFT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
@@ -49,7 +49,7 @@ function readDraft(): Partial<ProfileSettingsValues> | null {
 
 function writeDraft(draft: Partial<ProfileSettingsValues>) {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    localStorage.setItem(PROFILE_DRAFT_KEY, JSON.stringify(draft));
   } catch {
     // ignore
   }

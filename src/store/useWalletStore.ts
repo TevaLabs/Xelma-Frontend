@@ -3,6 +3,7 @@ import { isConnected, getAddress, getNetwork } from '@stellar/freighter-api';
 import { toast } from 'sonner';
 import { freighterAdapter } from '../lib/wallets';
 import { useAuthStore } from './useAuthStore';
+import { clearProfileDraft } from '../utils/profileDraft';
 import { getApiBaseUrl } from '../lib/apiConfig';
 import { HORIZON_URL } from '../lib/horizon';
 import { FRIENDBOT_ENABLED, LOW_BALANCE_THRESHOLD_XLM } from '../lib/friendbot';
@@ -139,6 +140,7 @@ export const useWalletStore = create<WalletState>((set, get) => ({
       networkMismatch: false,
       isWatchOnly: false,
     });
+    clearProfileDraft();
     useAuthStore.getState().clearAuth();
     toast.success('Wallet disconnected');
   },
